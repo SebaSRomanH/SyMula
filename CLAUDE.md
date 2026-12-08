@@ -121,6 +121,15 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   4 pasos (en "Si fuera como otros líquidos", ρ lineal y sólido de 1010 kg/m³, se hunde). Escenas "Llega el invierno" y
   "Cubo en agua tibia" (más lenta); tocar el agua suelta un cubo de 8 × 8 a −10 °C. Gráfico de densidad, sondas arriba y
   fondo, puntitos de corriente y peces. Física entre `// @fisica` y `// @fin-fisica`; prueba en `pruebas/lago.js`.
+- `jabon.html` (Película de jabón, grupo Matemática): superficie mínima (H = 0) sobre un alambre cerrado
+  r(t) = 1 + ε cos kt + δr(t), y(t) = A sin nt + B cos(mt + φ) + δy(t); δr, δy salen de 8 puntos de control dorados (Catmull-Rom
+  periódico) que se arrastran con mouse o dedo ("Moldear"; el arrastre se pasa al plano de la pantalla y se guarda su parte
+  radial y vertical). Película: disco de 28 anillos × 112 puntos partiendo de un cono; relajación de Pinkall–Polthier
+  (pesos cotangentes de la malla actual, Gauss–Seidel, pesos negativos cortados en 1e-4), vueltas según el tiempo real con
+  tope de 10 ms. Dibujo con three.js r128 (cdnjs): color de interferencia de película delgada en un sombreador (n = 1,33,
+  espesor 180–900 nm que crece hacia abajo) o modo Curvatura (log10|H|). Escena oscura en todos los temas. La cámara
+  ajusta la distancia para que el alambre quepa (zoom = factor). Física entre `// @fisica` y `// @fin-fisica`; prueba en
+  `pruebas/jabon.js` (disco plano, solución A·r³·sin 3θ, área del ejemplo frente a Python).
 
 ## Fichas de fórmulas (PDF)
 - `docs/<simulador>.pdf`: máximo 3 hojas por simulador: una portada para niños curiosos (qué pasa, un poco de

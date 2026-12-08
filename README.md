@@ -30,3 +30,4 @@ La física se entiende mejor cuando se puede tocar. En SyMula no hay que leer pr
 |  | Flujo táctil | Agitar una piscina con el dedo y crear ondas y remolinos. |
 |  | Lago que se congela | Ver por qué un lago se congela solo arriba y un cubo de hielo flota: el agua pesa más a 4 °C. |
 | Matemática | Fractales | Acercarse sin fin a los conjuntos de Mandelbrot y de Julia. |
+|  | Película de jabón | Doblar un alambre cerrado con el dedo y ver cómo el jabón forma la superficie más pequeña. |

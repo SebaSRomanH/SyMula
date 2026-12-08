@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1226">
+<!-- SyMula: tema (va antes del estilo para no parpadear) -->
+<script>(function(){var t=null;try{t=localStorage.getItem("symula-tema");if(!t&&localStorage.getItem("symula-noche")==="1")t="night";}catch(e){}
+if(t!=="light"&&t!=="dark"&&t!=="night")t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";
+document.documentElement.setAttribute("data-theme",t);})();</script>
+<!-- fin SyMula: tema -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Película de jabón</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===== SyMula: estilo común (sistema de diseño v1.0, igual en todas las páginas) ===== */
+:root,:root[data-theme="dark"]{
+  --background:#0B1526;--surface:#15253A;--surface-2:#1B2E47;--text:#F0F6FC;--text-muted:#B8C6D3;
+  --primary:#42C7CF;--primary-text:#0B1526;--accent:#E6B66A;--border:#30445B;--control-border:#5D7590;
+  --sem-1:#6CB4F0;--sem-2:#F29C6B;--sem-3:#6FCF97;--sem-4:#C49BEA;--sem-5:#E6C15A;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --background:#F8FAFC;--surface:#FFFFFF;--surface-2:#F1F5F8;--text:#102A43;--text-muted:#526779;
+  --primary:#087481;--primary-text:#FFFFFF;--accent:#D9A15B;--border:#DCE5EB;--control-border:#7B8FA1;
+  --sem-1:#1F6FB2;--sem-2:#B4532A;--sem-3:#2E7D4F;--sem-4:#7E4AB0;--sem-5:#8A6400;
+  color-scheme:light;
+}
+:root[data-theme="night"]{
+  --background:#09221D;--surface:#12382F;--surface-2:#174238;--text:#E7F8F2;--text-muted:#C1F4DD;
+  --primary:#21B68B;--primary-text:#09221D;--accent:#C1F4DD;--border:#286052;--control-border:#4E8A78;
+  --sem-1:#8FD3FF;--sem-2:#F5B38A;--sem-3:#9BE8C0;--sem-4:#D5B8F2;--sem-5:#F0D58A;
+  color-scheme:dark;
+}
+:root{
+  /* nombres antiguos que usa el código de cada página */
+  --bg:var(--background);--panel:var(--surface);--btn:var(--surface-2);--line:var(--border);--ink:var(--text);
+  --soft:var(--text-muted);--acc:var(--primary);--acc-ink:var(--primary-text);--cyan:var(--primary);
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{height:100%;background:var(--background)}
+body{margin:0;height:100%;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;background:var(--background);color:var(--text);
+  font:500 15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.stage{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--background)}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+:root[data-theme="night"] .stage canvas{filter:grayscale(1) sepia(.8) hue-rotate(92deg) saturate(.85) brightness(.88)}   /* verde suave, sin fluorescencia */
+.home{position:absolute;top:12px;left:12px;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;z-index:3;
+  background:var(--surface);border:1px solid var(--control-border);color:var(--text)}
+.card{position:absolute;top:12px;left:72px;right:12px;max-width:480px;min-height:48px;padding:10px 16px;border-radius:12px;z-index:2;pointer-events:none;
+  background:var(--surface);background:color-mix(in srgb,var(--surface) 94%,transparent);border:1px solid var(--border)}
+.card h1{font:700 17px/1.2 Inter,sans-serif;margin:0;color:var(--text);letter-spacing:-.01em}
+.card p{margin:3px 0 0;font-size:14px;color:var(--text-muted)}
+.card .data{font-size:13px;color:var(--text);font-variant-numeric:tabular-nums}
+.card p:empty{display:none}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:92%;padding:10px 16px;border-radius:12px;z-index:3;
+  background:var(--surface);color:var(--text);border:1px solid var(--primary);font-weight:600;text-align:center;pointer-events:none;transition:opacity .3s}
+.toast.off{opacity:0}
+.dock{background:var(--surface);border-top:1px solid var(--border);padding:12px 16px 14px;display:flex;flex-direction:column;gap:10px}
+.dock>*{width:100%;max-width:760px;margin:0 auto}
+.row{display:flex;gap:8px}
+.tile{flex:1 1 0;min-width:0;min-height:56px;padding:6px 4px;border-radius:12px;border:1px solid var(--control-border);background:var(--surface-2);color:var(--text);
+  font:600 13px/1.15 Inter,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;
+  touch-action:manipulation;transition:border-color .15s,background-color .15s}
+.tile svg{width:24px;height:24px;flex:none}
+.tile small{font-size:11px;font-weight:500;opacity:.85}
+@media (hover:hover){.tile:hover:not(:disabled),.home:hover{border-color:var(--primary)}}
+.tile[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}
+.tile:disabled{opacity:.45;cursor:not-allowed}
+.tile[aria-busy="true"]{position:relative;color:transparent}
+.tile[aria-busy="true"]::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;border:2px solid var(--text-muted);border-top-color:var(--primary);animation:sy-spin .8s linear infinite}
+@keyframes sy-spin{to{transform:rotate(360deg)}}
+.lbl{font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:-4px;padding:0 2px;letter-spacing:.02em}
+.themes{display:flex;gap:4px;padding:4px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.themes button{flex:1;min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--text);font:600 13px Inter,sans-serif;cursor:pointer}
+.themes button[aria-pressed="true"]{background:var(--primary);color:var(--primary-text)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+[hidden]{display:none!important}
+.learn{position:absolute;top:12px;left:72px;height:48px;padding:0 16px 0 12px;border-radius:12px;display:flex;align-items:center;gap:8px;z-index:3;cursor:pointer;
+  background:var(--surface);border:1px solid var(--control-border);color:var(--text);font:600 14px Inter,sans-serif;touch-action:manipulation}
+.learn svg{width:22px;height:22px;flex:none;color:var(--primary)}
+@media (hover:hover){.learn:hover{border-color:var(--primary)}}
+.kids{width:min(560px,calc(100% - 32px));max-height:calc(100% - 48px);padding:0;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.kids::backdrop{background:rgba(5,10,20,.55)}
+.kids>div{padding:20px;display:flex;flex-direction:column;gap:12px}
+.kids h2{margin:0;font:700 20px/1.25 Inter,sans-serif;letter-spacing:-.01em}
+.kids p{margin:0;font-size:16px;line-height:1.5;color:var(--text)}
+.kids p.try{padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border)}
+.kids button{align-self:flex-end;min-height:44px;padding:0 20px;border-radius:12px;border:1px solid var(--primary);background:var(--primary);color:var(--primary-text);font:600 15px Inter,sans-serif;cursor:pointer}
+.full{position:absolute;top:12px;right:12px;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;z-index:3;cursor:pointer;padding:0;
+  background:var(--surface);border:1px solid var(--control-border);color:var(--text);touch-action:manipulation}
+.full svg{width:24px;height:24px}
+@media (hover:hover){.full:hover{border-color:var(--primary)}}
+body.nodock .dock{display:none!important}
+.dock-handle{display:flex;align-items:center;justify-content:center;gap:6px;width:auto!important;min-height:44px;margin:-12px auto -8px!important;padding:0 18px;
+  border:0;border-radius:12px;background:transparent;color:var(--text-muted);font:600 12px Inter,sans-serif;cursor:pointer;touch-action:manipulation}
+.dock-handle svg{width:18px;height:18px;flex:none;transition:transform .2s}
+@media (hover:hover){.dock-handle:hover{color:var(--text)}}
+body.dockmin .dock>:not(.dock-handle){display:none!important}
+body.dockmin .dock{padding-bottom:4px}
+body.dockmin .dock-handle svg{transform:rotate(180deg)}
+.tip{position:fixed;left:0;top:0;z-index:60;max-width:min(300px,calc(100vw - 24px));padding:8px 12px;border-radius:12px;pointer-events:none;
+  background:var(--surface-2);color:var(--text);border:1px solid var(--primary);font:500 13.5px/1.4 Inter,sans-serif;opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+body{-webkit-touch-callout:none}
+/* ===== fin del estilo común ===== */
+.stage.film{background:radial-gradient(120% 90% at 50% 30%,#13213a 0%,#0a111d 55%,#05080d 100%)}
+:root[data-theme="night"] .stage.film{background:radial-gradient(120% 90% at 50% 30%,#0f2e26 0%,#0a1d18 55%,#05100d 100%)}
+.stage.film canvas{cursor:grab}
+.stage.film canvas.on-handle{cursor:move}
+.pill{position:absolute;left:12px;right:12px;bottom:12px;margin:0 auto;width:max-content;max-width:calc(100% - 24px);padding:8px 12px;border-radius:12px;z-index:2;pointer-events:none;
+  background:color-mix(in srgb,var(--surface) 80%,transparent);border:1px solid var(--border);font-size:13px;color:var(--text);text-align:center;font-variant-numeric:tabular-nums}
+.sheet{display:flex;flex-direction:column;gap:8px;max-height:34vh;overflow-y:auto;padding:2px 0 8px;border-bottom:1px solid var(--line)}
+.rng{display:flex;align-items:center;gap:10px;min-height:44px;font-size:13px;color:var(--soft)}
+.rng span{width:128px;flex:none}
+.rng input{flex:1;height:32px;accent-color:var(--acc)}
+.rng output{width:48px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.tile.r{font-size:13px;font-weight:600;min-height:48px}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+<div class="stage film">
+  <canvas id="cv" aria-label="Película de jabón en 3D sobre un alambre de cobre; arrastra para girar la vista y arrastra los puntos dorados para doblar el alambre"></canvas>
+  <a class="home" href="index.html" aria-label="Volver al inicio"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5.5 9.5V20h13V9.5"/></svg></a>
+  <button class="learn" type="button" data-learn aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>Saber más</button>
+  <button class="full" type="button" data-full aria-pressed="false" aria-label="Pantalla completa: ocultar el menú"></button>
+  <div class="pill" id="pill">Cargando…</div>
+</div>
+<nav class="dock" aria-label="Controles">
+  <div class="sheet" id="sheet" hidden>
+    <div class="lbl">Tema</div>
+    <div class="themes" role="group" aria-label="Tema"><button type="button" data-theme-set="light">Claro</button><button type="button" data-theme-set="dark">Oscuro</button><button type="button" data-theme-set="night">Nocturno</button></div>
+    <div class="lbl">Forma del alambre</div>
+    <div id="sliders"></div>
+    <div class="lbl">Vista</div>
+    <div class="row">
+      <button class="tile r" type="button" id="tMesh" aria-pressed="false">Malla</button>
+      <button class="tile r" type="button" id="tCurv" aria-pressed="false">Curvatura</button>
+      <button class="tile r" type="button" id="tRot" aria-pressed="true">Girar sola</button>
+    </div>
+    <label class="rng"><span>Rapidez del jabón</span><input id="spd" type="range" min="1" max="20" step="1" value="6"><output id="spdOut"></output></label>
+  </div>
+  <div class="lbl">Alambre</div>
+  <div class="row" role="group" aria-label="Formas del alambre" id="presets"></div>
+  <div class="row">
+    <button class="tile" type="button" id="mold" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15c3-6 6 2 9-4s6 2 9-4"/><circle cx="12" cy="11" r="2.4" fill="currentColor"/></svg>Moldear</button>
+    <button class="tile" type="button" id="reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg>Reiniciar</button>
+    <button class="tile" type="button" id="pause" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span id="pauseLbl">Pausa</span></button>
+    <button class="tile" type="button" id="more" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Más</button>
+  </div>
+</nav>
+<script>
+(function(){
+"use strict";
+// @fisica
+// Película de jabón: superficie de área mínima (curvatura media H = 0) cuyo borde es un alambre cerrado.
+// Alambre: r(t) = 1 + ε cos(k t) + dr(t),  y(t) = A sin(n t) + B cos(m t + φ) + dy(t),  punto (r cos t, y, r sin t).
+// dr, dy: lo que se movió a mano en K puntos de control, unidos por Catmull-Rom periódico (curva suave y cerrada).
+// Película: disco de NR anillos × NT puntos; el anillo de afuera es el alambre y queda fijo.
+// Relajación de Pinkall–Polthier: con los pesos w_ij = (cot α + cot β)/2 de la malla actual, cada vértice interior
+// pasa al promedio ponderado de sus vecinos (Gauss–Seidel). Gradiente del área: ∇_i A = Σ w_ij (x_i − x_j);
+// curvatura media discreta |H_i| = |∇_i A| / (2 M_i), con M_i = un tercio del área de los triángulos vecinos.
+const K = 8, TAU = 2*Math.PI;
+const P = {n:3, A:.35, B:.17, m:6, ph:.7, eps:.15, k:2};
+const DR = new Float64Array(K), DY = new Float64Array(K);
+function cr(v, t){
+  const u = ((t/TAU)%1 + 1)%1*K, i = Math.floor(u), f = u - i;
+  const p0 = v[(i + K - 1)%K], p1 = v[i%K], p2 = v[(i + 1)%K], p3 = v[(i + 2)%K];
+  return p1 + 0.5*f*(p2 - p0 + f*(2*p0 - 5*p1 + 4*p2 - p3 + f*(3*(p1 - p2) + p3 - p0)));
+}
+function wire(t){
+  const r = Math.max(0.2, 1 + P.eps*Math.cos(P.k*t) + cr(DR, t));
+  return [r*Math.cos(t), P.A*Math.sin(P.n*t) + P.B*Math.cos(P.m*t + P.ph) + cr(DY, t), r*Math.sin(t)];
+}
+function makeMesh(NR, NT){
+  const N = 1 + NR*NT, NI = 1 + (NR - 1)*NT, id = (k, j) => 1 + (k - 1)*NT + ((j%NT) + NT)%NT, tl = [];
+  for (let j = 0; j < NT; j++) tl.push(0, id(1, j), id(1, j + 1));
+  for (let k = 1; k < NR; k++) for (let j = 0; j < NT; j++){ const a = id(k, j), b = id(k, j + 1), c = id(k + 1, j), d = id(k + 1, j + 1); tl.push(a, c, d, a, d, b); }
+  const T = new Uint32Array(tl), nT = T.length/3, em = new Map(), eA = [], eB = [], triE = new Int32Array(nT*3);
+  for (let t = 0; t < nT; t++) for (let c = 0; c < 3; c++){
+    let i = T[3*t + (c + 1)%3], j = T[3*t + (c + 2)%3]; if (i > j) [i, j] = [j, i];
+    let e = em.get(i*N + j); if (e === undefined){ e = eA.length; em.set(i*N + j, e); eA.push(i); eB.push(j); }
+    triE[3*t + c] = e;
+  }
+  const nE = eA.length, deg = new Int32Array(N + 1);
+  for (let e = 0; e < nE; e++){ deg[eA[e] + 1]++; deg[eB[e] + 1]++; }
+  for (let i = 0; i < N; i++) deg[i + 1] += deg[i];
+  const adjN = new Int32Array(2*nE), adjE = new Int32Array(2*nE), fill = deg.slice(0, N);
+  for (let e = 0; e < nE; e++){ const a = eA[e], b = eB[e]; adjN[fill[a]] = b; adjE[fill[a]++] = e; adjN[fill[b]] = a; adjE[fill[b]++] = e; }
+  return {NR, NT, N, NI, id, T, nT, eA, eB, nE, triE, deg, adjN, adjE, X:new Float32Array(3*N), W:new Float64Array(nE),
+          M:new Float64Array(N), G:new Float64Array(3*N), Hv:new Float64Array(N)};
+}
+function setBoundary(S){ for (let j = 0; j < S.NT; j++){ const p = wire(TAU*j/S.NT), i = 3*S.id(S.NR, j); S.X[i] = p[0]; S.X[i + 1] = p[1]; S.X[i + 2] = p[2]; } }
+function cone(S){                                    // punto de partida: cono x = c + ρ (Γ − c)
+  setBoundary(S); const X = S.X, c = [0, 0, 0];
+  for (let j = 0; j < S.NT; j++){ const i = 3*S.id(S.NR, j); for (let d = 0; d < 3; d++) c[d] += X[i + d]/S.NT; }
+  X[0] = c[0]; X[1] = c[1]; X[2] = c[2];
+  for (let k = 1; k < S.NR; k++) for (let j = 0; j < S.NT; j++){ const r = k/S.NR, i = 3*S.id(k, j), b = 3*S.id(S.NR, j); for (let d = 0; d < 3; d++) X[i + d] = c[d] + r*(X[b + d] - c[d]); }
+}
+function weights(S){
+  const X = S.X, T = S.T, W = S.W; W.fill(0);
+  for (let t = 0; t < S.nT; t++) for (let c = 0; c < 3; c++){
+    const o = 3*T[3*t + c], i = 3*T[3*t + (c + 1)%3], j = 3*T[3*t + (c + 2)%3];
+    const ux = X[i] - X[o], uy = X[i + 1] - X[o + 1], uz = X[i + 2] - X[o + 2], vx = X[j] - X[o], vy = X[j + 1] - X[o + 1], vz = X[j + 2] - X[o + 2];
+    W[S.triE[3*t + c]] += 0.5*(ux*vx + uy*vy + uz*vz)/(Math.hypot(uy*vz - uz*vy, uz*vx - ux*vz, ux*vy - uy*vx) + 1e-12);
+  }
+}
+function sweep(S){
+  const X = S.X, W = S.W, deg = S.deg, adjN = S.adjN, adjE = S.adjE;
+  for (let v = 0; v < S.NI; v++){
+    let sx = 0, sy = 0, sz = 0, sw = 0;
+    for (let a = deg[v]; a < deg[v + 1]; a++){ const w = Math.max(W[adjE[a]], 1e-4), u = 3*adjN[a]; sx += w*X[u]; sy += w*X[u + 1]; sz += w*X[u + 2]; sw += w; }
+    X[3*v] = sx/sw; X[3*v + 1] = sy/sw; X[3*v + 2] = sz/sw;
+  }
+}
+function measure(S){                                 // área total y |H| medio (RMS ponderado por área); usa los pesos vigentes
+  const X = S.X, T = S.T, M = S.M, G = S.G; M.fill(0); G.fill(0); let A = 0;
+  for (let t = 0; t < S.nT; t++){
+    const a = 3*T[3*t], b = 3*T[3*t + 1], c = 3*T[3*t + 2];
+    const ux = X[b] - X[a], uy = X[b + 1] - X[a + 1], uz = X[b + 2] - X[a + 2], vx = X[c] - X[a], vy = X[c + 1] - X[a + 1], vz = X[c + 2] - X[a + 2];
+    const s = 0.5*Math.hypot(uy*vz - uz*vy, uz*vx - ux*vz, ux*vy - uy*vx);
+    A += s; M[T[3*t]] += s/3; M[T[3*t + 1]] += s/3; M[T[3*t + 2]] += s/3;
+  }
+  for (let e = 0; e < S.nE; e++){ const a = 3*S.eA[e], b = 3*S.eB[e], w = S.W[e]; for (let d = 0; d < 3; d++){ const q = w*(X[a + d] - X[b + d]); G[a + d] += q; G[b + d] -= q; } }
+  let h2 = 0, mt = 0;
+  for (let v = 0; v < S.N; v++){
+    const h = Math.hypot(G[3*v], G[3*v + 1], G[3*v + 2])/(2*M[v] + 1e-12); S.Hv[v] = v < S.NI ? h : 0;
+    if (v > 0 && v < S.NI){ h2 += h*h*M[v]; mt += M[v]; }
+  }
+  return {area:A, H:Math.sqrt(h2/mt)};
+}
+// @fin-fisica
+
+const $ = id => document.getElementById(id), cv = $("cv");
+const fmt = (v, d) => v.toFixed(d).replace(".", ",").replace("-", "−");
+const PRE = [["Ondas", {n:3, A:.35, B:.17, m:6, ph:.7, eps:.15, k:2}], ["Silla", {n:2, A:.4, B:0, m:4, ph:0, eps:0, k:2}],
+  ["Corona", {n:6, A:.22, B:0, m:4, ph:0, eps:0, k:2}], ["Trébol", {n:3, A:.25, B:0, m:4, ph:0, eps:.28, k:3}],
+  ["Extremo", {n:4, A:.55, B:.22, m:7, ph:1.2, eps:.2, k:3}]];
+const DEF = [["n", "Ondulaciones n", 1, 8, 1], ["A", "Altura de las ondas A", 0, .8, .01], ["B", "Onda extra B", 0, .5, .01],
+  ["m", "Vueltas de la onda extra m", 1, 12, 1], ["ph", "Corrimiento de la onda extra φ", 0, 6.28, .01],
+  ["eps", "Deformación de la planta ε", 0, .35, .01], ["k", "Lóbulos de la planta k", 2, 6, 1]];
+const S = makeMesh(28, 112);
+let running = true, auto = true, mold = true, rate = 6*60, acc = 0, iters = 0, prevA = 0, wireDirty = true, eq = false;
+
+// ---------- Escena 3D ----------
+const R3 = new THREE.WebGLRenderer({canvas:cv, antialias:true, alpha:true});
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, 1, .05, 100);
+scene.add(new THREE.AmbientLight(0x8899bb, .55));
+const l1 = new THREE.DirectionalLight(0xffffff, 1.1); l1.position.set(3, 5, 2); scene.add(l1);
+const l2 = new THREE.DirectionalLight(0x6688ff, .5); l2.position.set(-3, -2, -3); scene.add(l2);
+const geo = new THREE.BufferGeometry(), posA = new THREE.BufferAttribute(S.X, 3), col = new Float32Array(3*S.N), colA = new THREE.BufferAttribute(col, 3);
+posA.setUsage(THREE.DynamicDrawUsage); geo.setAttribute("position", posA); geo.setAttribute("color", colA); geo.setIndex(new THREE.BufferAttribute(S.T, 1));
+// color de película delgada: cada canal refleja sin²(2π n d cos θt / λ); el espesor d crece hacia abajo (drenaje)
+const filmMat = new THREE.ShaderMaterial({transparent:true, side:THREE.DoubleSide, depthWrite:false,
+  uniforms:{t:{value:0}, y0:{value:-1}, yr:{value:2}},
+  vertexShader:`varying vec3 vN;varying vec3 vV;varying vec3 vP;
+  void main(){vec4 wp=modelMatrix*vec4(position,1.);vP=position;vN=normalize(mat3(modelMatrix)*normal);vV=cameraPosition-wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}`,
+  fragmentShader:`uniform float t;uniform float y0;uniform float yr;varying vec3 vN;varying vec3 vV;varying vec3 vP;
+  void main(){vec3 n=normalize(vN);float c=abs(dot(n,normalize(vV)));float nf=1.33;
+  float st=sqrt(max(0.,1.-c*c))/nf;float ct=sqrt(1.-st*st);float h=clamp((vP.y-y0)/yr,0.,1.);
+  float d=180.+720.*(1.-h)+70.*sin(vP.x*6.+t*.5)+55.*sin(vP.z*8.-t*.4)+40.*sin((vP.x+vP.z)*11.+t*.7);
+  vec3 I=.5-.5*cos(12.566371*nf*d*ct/vec3(650.,532.,450.));float fr=.04+.96*pow(1.-c,5.);
+  gl_FragColor=vec4(mix(I,vec3(1.),fr*.35)*1.05,.16+.45*fr+.42*dot(I,vec3(.333)));}`});
+const curvMat = new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide});
+const film = new THREE.Mesh(geo, filmMat); film.renderOrder = 2; scene.add(film);
+const meshW = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color:0x9fb6d8, wireframe:true, transparent:true, opacity:.22})); meshW.visible = false; meshW.renderOrder = 3; scene.add(meshW);
+const cuMat = new THREE.MeshStandardMaterial({color:0xc9773d, metalness:.85, roughness:.32, emissive:0x2a1205});
+let tube = null;
+function buildWire(){
+  const pts = []; for (let i = 0; i < 480; i++){ const p = wire(TAU*i/480); pts.push(new THREE.Vector3(p[0], p[1], p[2])); }
+  const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 720, .022, 10, true);
+  if (tube){ tube.geometry.dispose(); tube.geometry = g; } else { tube = new THREE.Mesh(g, cuMat); scene.add(tube); }
+  for (let k = 0; k < K; k++){ const p = wire(TAU*k/K); knobs[k].position.set(p[0], p[1], p[2]); }
+}
+const knobs = [], knobMat = new THREE.MeshStandardMaterial({color:0xf2c14e, metalness:.3, roughness:.35, emissive:0x3a2a00}),
+  knobOn = new THREE.MeshStandardMaterial({color:0xfff1b8, metalness:.2, roughness:.3, emissive:0x806000});
+for (let k = 0; k < K; k++){ const m = new THREE.Mesh(new THREE.SphereGeometry(.06, 20, 14), knobMat); m.renderOrder = 4; knobs.push(m); scene.add(m); }
+
+// ---------- Vista y dedos ----------
+let th = .7, phv = 1.05, zf = 1, rad = 4.3, drag = null, pinch = 0;
+const ptrs = new Map();
+function resize(){ const w = Math.max(1, cv.clientWidth), h = Math.max(1, cv.clientHeight); R3.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R3.setSize(w, h, false); cam.aspect = w/h; cam.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(cv);
+function placeCam(){                                  // distancia para que el alambre quepa a lo ancho y a lo alto, por el zoom
+  rad = zf*1.45/(Math.tan(cam.fov*Math.PI/360)*Math.min(1, cam.aspect));
+  cam.position.set(rad*Math.sin(phv)*Math.cos(th), rad*Math.cos(phv), rad*Math.sin(phv)*Math.sin(th)); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); }
+function knobAt(x, y){                                // punto de control más cercano al dedo (en píxeles)
+  if (!mold) return -1;
+  const r = cv.getBoundingClientRect(), v = new THREE.Vector3(); let best = -1, bd = 34;
+  for (let k = 0; k < K; k++){ v.copy(knobs[k].position).project(cam); const d = Math.hypot((v.x + 1)/2*r.width - (x - r.left), (1 - v.y)/2*r.height - (y - r.top)); if (d < bd){ bd = d; best = k; } }
+  return best;
+}
+cv.addEventListener("pointerdown", e => {
+  try { cv.setPointerCapture(e.pointerId); } catch (err){}
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 1){ const k = knobAt(e.clientX, e.clientY); drag = k >= 0 ? {k} : {rot:true}; if (k >= 0) knobs[k].material = knobOn; }
+  else { if (drag && drag.k !== undefined) knobs[drag.k].material = knobMat; drag = null; pinch = 0; }
+});
+cv.addEventListener("pointermove", e => {
+  if (!ptrs.has(e.pointerId)){ if (e.pointerType === "mouse") cv.classList.toggle("on-handle", knobAt(e.clientX, e.clientY) >= 0); return; }
+  const p = ptrs.get(e.pointerId), dx = e.clientX - p[0], dy = e.clientY - p[1];
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 2){ const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zf = Math.min(2.5, Math.max(.4, zf*pinch/d)); pinch = d; return; }
+  if (!drag) return;
+  if (drag.rot){ th -= dx*.008; phv = Math.min(3.0, Math.max(.12, phv - dy*.008)); return; }
+  // mover el punto en el plano de la pantalla y quedarse con la parte radial y la vertical
+  const s = 2*rad*Math.tan(cam.fov*Math.PI/360)/Math.max(1, cv.clientHeight), e3 = cam.matrixWorld.elements;
+  const D = [(dx*e3[0] - dy*e3[4])*s, (dx*e3[1] - dy*e3[5])*s, (dx*e3[2] - dy*e3[6])*s], tk = TAU*drag.k/K;
+  DR[drag.k] = Math.min(.8, Math.max(-.6, DR[drag.k] + D[0]*Math.cos(tk) + D[2]*Math.sin(tk)));
+  DY[drag.k] = Math.min(1, Math.max(-1, DY[drag.k] + D[1]));
+  wireDirty = true;
+});
+const up = e => { ptrs.delete(e.pointerId); pinch = 0; if (drag && drag.k !== undefined) knobs[drag.k].material = knobMat; if (!ptrs.size) drag = null; };
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+cv.addEventListener("wheel", e => { e.preventDefault(); zf = Math.min(2.5, Math.max(.4, zf*Math.exp(e.deltaY*.001))); }, {passive:false});
+
+// ---------- Controles ----------
+$("sliders").innerHTML = DEF.map(([k, l, a, b, s]) => `<label class="rng"><span>${l}</span><input id="s_${k}" type="range" min="${a}" max="${b}" step="${s}"><output id="o_${k}"></output></label>`).join("");
+function syncUI(){ for (const [k, , , , s] of DEF){ $("s_" + k).value = P[k]; $("o_" + k).textContent = s >= 1 ? P[k] : fmt(P[k], 2); } }
+for (const [k] of DEF) $("s_" + k).addEventListener("input", e => { P[k] = +e.target.value; syncUI(); wireDirty = true; });
+PRE.forEach(([name, v], i) => {
+  const b = document.createElement("button"); b.className = "tile r"; b.type = "button"; b.textContent = name; b.setAttribute("aria-pressed", i === 0);
+  b.addEventListener("click", () => { Object.assign(P, v); DR.fill(0); DY.fill(0); syncUI(); restart();
+    document.querySelectorAll("#presets .tile").forEach((x, j) => x.setAttribute("aria-pressed", j === i)); });
+  $("presets").appendChild(b);
+});
+function restart(){ cone(S); buildWire(); wireDirty = false; iters = 0; prevA = 0; }
+function toggle(id, on){ $(id).setAttribute("aria-pressed", on); return on; }
+$("reset").addEventListener("click", restart);
+$("pause").addEventListener("click", () => { running = !toggle("pause", running); $("pauseLbl").textContent = running ? "Pausa" : "Seguir"; });
+$("mold").addEventListener("click", () => { mold = toggle("mold", !mold); knobs.forEach(m => m.visible = mold); });
+$("tMesh").addEventListener("click", () => { meshW.visible = toggle("tMesh", !meshW.visible); });
+$("tCurv").addEventListener("click", () => { film.material = toggle("tCurv", film.material === filmMat) ? curvMat : filmMat; });
+$("tRot").addEventListener("click", () => { auto = toggle("tRot", !auto); });
+$("more").addEventListener("click", () => { const o = $("sheet").hidden; $("sheet").hidden = !o; $("more").setAttribute("aria-pressed", o); });
+const spd = $("spd"), spdGo = () => { rate = +spd.value*60; $("spdOut").textContent = "×" + spd.value; }; spd.addEventListener("input", spdGo); spdGo();
+
+// ---------- Bucle ----------
+const magma = x => { const s = [[13, 8, 135], [126, 3, 168], [204, 71, 120], [248, 149, 64], [240, 249, 33]]; x = Math.min(.999, Math.max(0, x))*4; const i = Math.floor(x), f = x - i; return s[i].map((c, k) => (c + (s[i + 1][k] - c)*f)/255); };
+let last = 0, clock = 0, pillT = 0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = last ? Math.min(.05, (now - last)/1000) : 0; last = now; clock += dt;
+  if (wireDirty){ setBoundary(S); buildWire(); wireDirty = false; }
+  weights(S); const m = measure(S);
+  if (running){                                       // vueltas de relajación según el tiempo real, con tope de 10 ms
+    acc += rate*dt; const t0 = performance.now(); let n = 0;
+    while (acc >= 1 && performance.now() - t0 < 10){ sweep(S); acc--; n++; }
+    acc = Math.min(acc, 2); iters += n;
+  }
+  const rel = prevA ? Math.abs(m.area - prevA)/m.area : 1; prevA = m.area; eq = running && rel < 3e-6;
+  if (film.material === curvMat){ for (let v = 0; v < S.N; v++){ const c = magma((Math.log10(S.Hv[v] + 1e-6) + 3)/4); col[3*v] = c[0]; col[3*v + 1] = c[1]; col[3*v + 2] = c[2]; } colA.needsUpdate = true; }
+  let y0 = 1e9, y1 = -1e9; for (let j = 0; j < S.NT; j++){ const y = S.X[3*S.id(S.NR, j) + 1]; y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  filmMat.uniforms.t.value = clock; filmMat.uniforms.y0.value = y0 - .05; filmMat.uniforms.yr.value = y1 - y0 + .1;
+  posA.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere();
+  if (auto && !ptrs.size) th += dt*.12;
+  placeCam(); R3.render(scene, cam);
+  if (now - pillT > 200){
+    pillT = now;
+    $("pill").textContent = `Área ${fmt(m.area, 4)} · ` + (!running ? "en pausa" : eq ? "en equilibrio" : "relajando") +
+      (film.material === curvMat ? ` · color = curvatura |H| (morado 0,001, amarillo 10; medio ${fmt(m.H, 3)})` : mold ? " · arrastra los puntos dorados" : "");
+  }
+}
+syncUI(); restart();
+if (window.SyMulaColor) requestAnimationFrame(frame); else addEventListener("DOMContentLoaded", () => requestAnimationFrame(frame));
+})();
+</script>
+<dialog class="kids" id="kids" aria-labelledby="kidsT"><div><h2 id="kidsT">¿Por qué el jabón hace esa forma?</h2><p>Cuando sacas un alambre del agua con jabón, queda pegada una capa finísima, más delgada que un pelo. Esa capa es como un elástico: siempre quiere encogerse.</p><p>Como el borde está amarrado al alambre, no puede desaparecer. Entonces busca la forma que ocupa el menor espacio posible. Los matemáticos la llaman superficie mínima.</p><p>Los colores no son pintura: la luz rebota adelante y atrás de la capa, y según lo gruesa que sea se ve verde, morada o dorada.</p><p class="try">Prueba: arrastra un punto dorado hacia arriba y mira cómo la película se estira y vuelve a acomodarse. ¿El número del área sube o baja?</p><button type="button" data-learn-close>Entendido</button></div></dialog>
+<!-- SyMula: ayudas (selector CSS → explicación simple; las muestra el bloque de botones comunes) -->
+<script type="application/json" id="tips">[["#presets","Formas de alambre listas para probar. Todas son curvas cerradas: no tienen puntas sueltas."],["#mold","Moldear: muestra puntos dorados en el alambre. Arrástralos con el mouse o el dedo para doblarlo hacia arriba, abajo, adentro o afuera."],["#reset","Reiniciar: la película vuelve a empezar como un cono y se relaja de nuevo hasta su área mínima."],["label:has(#s_n)","Cuántas veces sube y baja el alambre en una vuelta."],["label:has(#s_A)","Qué tan altas son esas ondas."],["label:has(#s_B)","Una segunda onda más chica que se suma a la primera."],["label:has(#s_m)","Cuántas veces sube y baja la onda extra en una vuelta."],["label:has(#s_ph)","Corre la onda extra a lo largo del alambre."],["label:has(#s_eps)","Cuánto se aleja la planta del alambre de un círculo."],["label:has(#s_k)","Cuántos lóbulos tiene la planta: 2 es un óvalo, 3 un trébol."],["#tCurv","Curvatura media: mide cuánto se dobla la película en promedio. En una película de jabón en reposo vale cero en todos lados."],["#tMesh","Muestra los triángulos con que el computador calcula la película."],["label:has(#spd)","Cuántas vueltas de cálculo hace el computador por segundo: más rápido, la película se acomoda antes."]]</script>
+<!-- fin SyMula: ayudas -->
+<!-- SyMula: selector de tema (botones con data-theme-set) -->
+<script>(function(){
+function sync(){var t=document.documentElement.getAttribute("data-theme");
+  document.querySelectorAll("[data-theme-set]").forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute("data-theme-set")===t);});
+  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",getComputedStyle(document.documentElement).getPropertyValue("--background").trim());}
+window.SyMulaTheme=function(t){document.documentElement.setAttribute("data-theme",t);try{localStorage.setItem("symula-tema",t);}catch(e){}sync();
+  window.dispatchEvent(new Event("symula-tema"));};
+// colores del tema para dibujar en el lienzo: SyMulaColor("sem-1"), SyMulaColor("primary")...
+window.SyMulaColor=function(name){return getComputedStyle(document.documentElement).getPropertyValue("--"+name).trim();};
+document.querySelectorAll("[data-theme-set]").forEach(function(b){b.addEventListener("click",function(){SyMulaTheme(b.getAttribute("data-theme-set"));});});
+try{if(!localStorage.getItem("symula-tema")&&window.matchMedia)matchMedia("(prefers-color-scheme: light)").addEventListener("change",function(e){document.documentElement.setAttribute("data-theme",e.matches?"light":"dark");sync();window.dispatchEvent(new Event("symula-tema"));});}catch(e){}
+sync();})();</script>
+<!-- fin SyMula: selector de tema -->
+<!-- SyMula: botones comunes ("Saber más" abre #kids; data-full oculta el menú y pide pantalla completa) -->
+<script>(function(){var d=document.getElementById("kids"),b=document.querySelector("[data-learn]");
+if(d&&b){var shut=function(){if(d.close)d.close();else d.removeAttribute("open");};
+  b.addEventListener("click",function(){if(d.showModal)d.showModal();else d.setAttribute("open","");});
+  d.addEventListener("click",function(e){if(e.target===d||e.target.closest("[data-learn-close]"))shut();});}
+var f=document.querySelector("[data-full]");if(!f)return;
+var root=document.documentElement,req=root.requestFullscreen||root.webkitRequestFullscreen,
+  sv='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">',
+  ON=sv+'<path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/></svg>',OFF=sv+'<path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+function isFs(){return document.fullscreenElement||document.webkitFullscreenElement;}
+function set(on){document.body.classList.toggle("nodock",on);f.setAttribute("aria-pressed",on);f.innerHTML=on?OFF:ON;
+  f.setAttribute("aria-label",on?"Mostrar el menú":"Pantalla completa: ocultar el menú");
+  try{if(on&&req&&!isFs()){var p=req.call(root);if(p&&p.catch)p.catch(function(){});}
+    else if(!on&&isFs())(document.exitFullscreen||document.webkitExitFullscreen).call(document);}catch(e){}
+  setTimeout(function(){window.dispatchEvent(new Event("resize"));},60);}
+f.addEventListener("click",function(){set(!document.body.classList.contains("nodock"));});
+function left(){if(!isFs()&&document.body.classList.contains("nodock"))set(false);}
+document.addEventListener("fullscreenchange",left);document.addEventListener("webkitfullscreenchange",left);
+set(false);
+// Ocultar la parte de abajo (opciones): una manija al comienzo del menú; se recuerda en este equipo.
+var dk=document.querySelector(".dock");
+if(dk){var h=document.createElement("button");h.type="button";h.className="dock-handle";
+  var mini=function(on){document.body.classList.toggle("dockmin",on);h.setAttribute("aria-expanded",!on);
+    h.innerHTML=sv.replace("2.2","2.4")+'<path d="M6 9l6 6 6-6"/></svg>'+(on?"Mostrar opciones":"Ocultar opciones");
+    try{localStorage.setItem("symula-menu-chico",on?"1":"0");}catch(e){}
+    setTimeout(function(){window.dispatchEvent(new Event("resize"));},60);};
+  h.addEventListener("click",function(){mini(!document.body.classList.contains("dockmin"));});
+  dk.insertBefore(h,dk.firstChild);var st=null;try{st=localStorage.getItem("symula-menu-chico");}catch(e){}mini(st==="1");}
+// Ayudas: con el mouse encima (o el dedo apretado medio segundo) se explica el concepto. Lista en #tips: [selector, texto].
+var TIPS=[];try{var tj=document.getElementById("tips");if(tj)TIPS=JSON.parse(tj.textContent);}catch(e){}
+if(TIPS.length){
+  var tip=document.createElement("div");tip.className="tip";tip.id="symula-tip";tip.setAttribute("role","tooltip");document.body.appendChild(tip);
+  var cur=null,tmr=0,hideT=0,eat=0,byMouse=false;
+  var find=function(el){for(;el&&el.nodeType===1&&el!==document.body;el=el.parentElement){
+    if(el.closest("dialog"))return null;
+    for(var i=0;i<TIPS.length;i++){try{if(el.matches(TIPS[i][0]))return [el,TIPS[i][1]];}catch(e){}}}return null;};
+  var show=function(el,txt){cur=el;tip.textContent=txt;tip.classList.add("on");el.setAttribute("aria-describedby","symula-tip");
+    var r=el.getBoundingClientRect(),tw=tip.offsetWidth,th=tip.offsetHeight,x=Math.max(12,Math.min(innerWidth-tw-12,r.left+r.width/2-tw/2)),y=r.top-th-8;
+    if(y<8)y=Math.min(innerHeight-th-8,r.bottom+8);tip.style.left=x+"px";tip.style.top=y+"px";};
+  var hide=function(){clearTimeout(tmr);clearTimeout(hideT);tip.classList.remove("on");if(cur)cur.removeAttribute("aria-describedby");cur=null;};
+  document.addEventListener("pointerover",function(e){if(e.pointerType!=="mouse")return;var t=find(e.target);
+    if(!t){if(byMouse)hide();return;}if(t[0]===cur)return;hide();byMouse=true;tmr=setTimeout(function(){show(t[0],t[1]);},350);});
+  document.addEventListener("pointerdown",function(e){hide();if(e.pointerType==="mouse")return;byMouse=false;var t=find(e.target);if(!t)return;
+    var x0=e.clientX,y0=e.clientY,mv=function(ev){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)>10)clearTimeout(tmr);},
+      up=function(){clearTimeout(tmr);document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",up);};
+    tmr=setTimeout(function(){show(t[0],t[1]);eat=Date.now();hideT=setTimeout(hide,4000);},450);
+    document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up);});
+  document.addEventListener("click",function(e){if(Date.now()-eat<800){e.preventDefault();e.stopPropagation();eat=0;}},true);
+  document.addEventListener("contextmenu",function(e){if(Date.now()-eat<1500)e.preventDefault();});
+  document.addEventListener("focusin",function(e){var t=find(e.target);if(t&&e.target.matches(":focus-visible"))show(t[0],t[1]);});
+  document.addEventListener("focusout",hide);document.addEventListener("keydown",function(e){if(e.key==="Escape")hide();});
+  addEventListener("scroll",hide,true);
+  var k=document.querySelector("#kids .try");
+  if(k){var p=document.createElement("p");p.textContent="Consejo: deja el mouse sobre un botón o un control, o mantén el dedo apretado sobre él, y aparece qué significa.";k.parentNode.insertBefore(p,k.nextSibling);}
+}
+})();</script>
+<!-- fin SyMula: botones comunes -->
+</body>
+</html>

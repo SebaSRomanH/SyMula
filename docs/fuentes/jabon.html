@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Película de jabón: fórmulas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"></script>
+<style>
+@page{size:A4;margin:14mm 15mm}
+body{font:10pt/1.45 Inter,sans-serif;color:#102A43;margin:0}
+header{border-bottom:3px solid #087481;padding-bottom:6px;margin-bottom:8px}
+h1{font-size:20pt;margin:0;color:#102A43;font-weight:800}
+.sub{color:#526779;font-size:9.5pt;margin:2px 0 0}
+h2{font-size:11.5pt;margin:10px 0 3px;color:#102A43;font-weight:800;break-after:avoid}
+h2::before{content:"";display:inline-block;width:8px;height:8px;background:#087481;border-radius:2px;margin-right:7px;vertical-align:1px}
+p{margin:3px 0 5px}
+ul{margin:3px 0 5px;padding-left:18px}
+.katex-display{margin:5px 0}
+.katex{font-size:1.05em}
+table{border-collapse:collapse;width:100%;font-size:9pt;margin:4px 0}
+td,th{border-bottom:1px solid #DCE5EB;padding:2px 6px;text-align:left}
+th{color:#526779;font-weight:700}
+.note{background:#F1F5F8;border-left:3px solid #087481;padding:4px 9px;font-size:9pt;margin:6px 0}
+.cols{columns:2;column-gap:18px}
+section{break-inside:avoid}
+
+/* @portada */
+.cover{height:268mm;display:flex;flex-direction:column;break-after:page;font-size:12.5pt;line-height:1.5}
+.cover .kick{font-size:10pt;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#087481;margin:0}
+.cover h1{font-size:30pt;line-height:1.1;margin:4px 0 10px;color:#102A43}
+.cover .art{display:block;width:100%;height:58mm;margin:4px 0 10px}
+.cover p{margin:0 0 7px}
+.cover .math{background:#EEF6F7;border-radius:12px;padding:8px 12px;margin:6px 0 8px}
+.cover .reto{border:2px dashed #D9A15B;border-radius:12px;padding:8px 12px;margin:6px 0}
+.cover .try{margin-top:auto;font-size:10.5pt;color:#526779}
+.cover .ans{font-size:8.5pt;color:#8a93ad;transform:rotate(180deg);text-align:right;margin-top:6px}
+.code{font:8pt/1.35 Consolas,"Courier New",monospace;background:#F1F5F8;border:1px solid #DCE5EB;border-radius:6px;padding:6px 8px;margin:4px 0 6px;white-space:pre-wrap}
+.how{break-inside:auto}
+/* @fin-portada */
+</style>
+</head>
+<body>
+<!-- @portada -->
+<section class="cover">
+<p class="kick">SyMula · Matemática</p>
+<h1>¿Por qué el jabón elige esa forma?</h1>
+<svg class="art" viewBox="0 0 400 150"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset=".35" stop-color="#c49bea"/><stop offset=".65" stop-color="#6fcf97"/><stop offset="1" stop-color="#e6c15a"/></linearGradient></defs>
+  <path d="M90 80C120 30 160 95 200 45S280 95 310 70 300 120 250 118 160 135 120 120 60 110 90 80z" fill="url(#g)" opacity=".55"/>
+  <path d="M90 80C120 30 160 95 200 45S280 95 310 70 300 120 250 118 160 135 120 120 60 110 90 80z" fill="none" stroke="#B4532A" stroke-width="4"/>
+  <circle cx="200" cy="45" r="6" fill="#E6B66A"/><circle cx="310" cy="70" r="6" fill="#E6B66A"/><circle cx="120" cy="120" r="6" fill="#E6B66A"/></svg>
+<p>Si metes un alambre doblado en agua con jabón y lo sacas, queda pegada una capa finísima, mucho más delgada que un pelo. Esa capa es como un elástico: siempre quiere encogerse.</p>
+<p>Como su borde está amarrado al alambre, no puede desaparecer. Entonces se acomoda en la forma que ocupa la <b>menor superficie posible</b>. Aunque el alambre tenga muchas curvas, el jabón la encuentra solo, sin hacer cálculos.</p>
+<div class="math"><b>Un poco de matemática.</b> Si el alambre es un círculo plano de radio $r$, la película es un disco y su área es $\pi\,r^2$. Con $r = 10$ cm: $3{,}14 \times 10 \times 10 \approx 314$ cm². La película tiene dos caras, así que hay el doble de superficie de jabón tocando el aire.</div>
+<div class="reto"><b>Desafío.</b> Si el círculo de alambre tuviera el doble de radio (20 cm), ¿cuántas veces más área tendría la película?</div>
+<p class="ans">Respuesta: 4 veces más (unos 1257 cm²), porque el área crece con el radio al cuadrado.</p>
+<p class="try"><b>Pruébalo:</b> arrastra un punto dorado del alambre hacia arriba y mira el número del área. Después aprieta Reiniciar y observa cómo la película se estira desde un cono hasta su forma final.</p>
+</section>
+<!-- @fin-portada -->
+<header>
+<h1>Película de jabón</h1>
+<p class="sub">SyMula · Fórmulas con las que se calcula el simulador (jabon.html)</p>
+</header>
+
+<section>
+<h2>El alambre</h2>
+<p>Es una curva cerrada (sin extremos) $\Gamma(t)=\big(r(t)\cos t,\; y(t),\; r(t)\sin t\big)$, con $t\in[0,2\pi)$:</p>
+$$r(t)=1+\varepsilon\cos(kt)+\delta r(t),\qquad y(t)=A\sin(nt)+B\cos(mt+\varphi)+\delta y(t).$$
+<p>$\delta r$ y $\delta y$ son lo que se movió a mano en 8 puntos de control $t_j=2\pi j/8$. Entre ellos se unen con Catmull-Rom periódico, así que la curva queda suave y vuelve a cerrar en $t=2\pi$.</p>
+</section>
+
+<section>
+<h2>La física: área mínima</h2>
+<p>Con tensión superficial $\gamma$ (unos 0,025 N/m) y dos caras, la energía es $E=2\gamma\,\text{Área}$. La presión es igual a ambos lados, así que Young–Laplace ($\Delta p = 4\gamma H$) exige</p>
+$$H=0\quad\text{en toda la película.}$$
+<p>Si cada punto se mueve $\epsilon\,\phi\,\mathbf n$, con $\phi=0$ en el alambre, el área cambia según $\dfrac{d}{d\epsilon}\text{Área}=-\displaystyle\iint 2H\,\phi\,dA$. Por eso el área mínima pide $H=0$ (problema de Plateau). Además, como $\Delta_S x=2H\mathbf n$, las coordenadas de una superficie mínima son armónicas sobre la propia superficie.</p>
+<p>Si la película es un gráfico $y=u(x,z)$:</p>
+$$(1+u_z^2)\,u_{xx}-2u_xu_z\,u_{xz}+(1+u_x^2)\,u_{zz}=0 .$$
+<p>Con pendientes chicas esto se vuelve $\nabla^2u=0$. Sobre un círculo con $y=A\sin(n\theta)$ en el borde, la solución es $u=A\,r^n\sin(n\theta)$.</p>
+</section>
+
+<section>
+<h2>La malla y la relajación</h2>
+<p>La película es un disco de 28 anillos por 112 puntos, y el anillo de afuera es el alambre. Para un triángulo $(a,b,c)$ con normal $\hat n$: $\partial A/\partial a=\tfrac12\,\hat n\times(c-b)$. Sumando sobre los triángulos vecinos de un vértice:</p>
+$$\nabla_i\,\text{Área}=\sum_j w_{ij}\,(x_i-x_j),\qquad w_{ij}=\tfrac12\big(\cot\alpha_{ij}+\cot\beta_{ij}\big),$$
+$$|H_i|=\frac{|\nabla_i\,\text{Área}|}{2M_i},\qquad M_i=\tfrac13\,(\text{área de los triángulos vecinos}).$$
+<p><b>Pinkall–Polthier:</b> con los pesos de la malla actual, cada vértice interior pasa al promedio ponderado de sus vecinos (Gauss–Seidel), y los pesos se recalculan en cada cuadro:</p>
+$$x_i\leftarrow\frac{\sum_j w_{ij}\,x_j}{\sum_j w_{ij}} .$$
+<p>Esto es estable para cualquier paso. Se parte de un cono $x=c+\rho\,(\Gamma-c)$, y los pesos negativos (triángulos muy chatos) se cortan en $10^{-4}$.</p>
+</section>
+
+<section>
+<h2>Los colores</h2>
+<p>Hay interferencia de película delgada, con índice $n_f=1{,}33$ y espesor $d$. La reflexión en la cara de adelante invierte la fase, y cada color refleja</p>
+$$I(\lambda)=\sin^2\!\Big(\frac{2\pi\,n_f\,d\cos\theta_t}{\lambda}\Big),\qquad \lambda=650,\;532,\;450\ \text{nm}.$$
+<p>$d$ va de unos 180 nm arriba a 900 nm abajo, porque el líquido se escurre hacia abajo. Por eso la parte de arriba se ve más oscura. En el modo Curvatura, el color es $\log_{10}|H|$ entre $10^{-3}$ (morado) y $10$ (amarillo).</p>
+</section>
+
+<!-- @html -->
+<section class="how">
+<h2>Cómo está hecho el archivo HTML</h2>
+<ul>
+<li>Es <b>un solo archivo</b>. El dibujo 3D usa three.js (desde cdnjs); la física es JavaScript puro, entre <code>// @fisica</code> y <code>// @fin-fisica</code>.</li>
+<li><b>La física:</b> <code>wire(t)</code> da el alambre, <code>cr()</code> une los puntos de control y <code>makeMesh()</code> arma el disco con sus aristas y vecinos. <code>cone()</code> pone el punto de partida, <code>weights()</code> calcula los pesos cotangentes, <code>sweep()</code> hace una vuelta de relajación y <code>measure()</code> da el área y $|H|$.</li>
+<li><b>El dibujo:</b> un sombreador calcula el color de interferencia en cada píxel. El alambre es un tubo de cobre y los 8 puntos de control son esferas doradas.</li>
+<li><b>Moldear:</b> al arrastrar un punto, el movimiento se pasa al plano de la pantalla y se guarda solo su parte radial ($\delta r$) y vertical ($\delta y$). Arrastrar en otra parte gira la vista, y la rueda o el pellizco acercan.</li>
+<li><b>El bucle:</b> <code>frame()</code> hace vueltas de relajación según el tiempo real, con un tope de 10 ms por cuadro, y luego dibuja.</li>
+</ul>
+<div class="code">function sweep(S){                       // una vuelta de Gauss–Seidel
+  for (let v = 0; v &lt; S.NI; v++){
+    let sx = 0, sy = 0, sz = 0, sw = 0;
+    for (let a = deg[v]; a &lt; deg[v + 1]; a++){
+      const w = Math.max(W[adjE[a]], 1e-4), u = 3*adjN[a];
+      sx += w*X[u]; sy += w*X[u + 1]; sz += w*X[u + 2]; sw += w;
+    }
+    X[3*v] = sx/sw; X[3*v + 1] = sy/sw; X[3*v + 2] = sz/sw;
+  }
+}</div>
+</section>
+<!-- @fin-html -->
+<p class="note">Comprobado en <code>pruebas/jabon.js</code>. El alambre pasa por los puntos de control y se cierra. Sobre un círculo plano, la película es el disco plano. Con ondas chicas, la película se separa de $A\,r^3\sin 3\theta$ en menos del 0,2 % de $A$. Para el alambre de ejemplo, el área (3,821) coincide en un 0,2 % con la de un cálculo independiente en Python, y la curvatura media cae a menos del 1 % de la del cono.</p>
+</body>
+</html>
