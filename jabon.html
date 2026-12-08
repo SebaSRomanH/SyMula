@@ -263,10 +263,11 @@ const l2 = new THREE.DirectionalLight(0x6688ff, .5); l2.position.set(-3, -2, -3)
 const geo = new THREE.BufferGeometry(), posA = new THREE.BufferAttribute(S.X, 3), col = new Float32Array(3*S.N), colA = new THREE.BufferAttribute(col, 3);
 posA.setUsage(THREE.DynamicDrawUsage); geo.setAttribute("position", posA); geo.setAttribute("color", colA); geo.setIndex(new THREE.BufferAttribute(S.T, 1));
 // color de película delgada: cada canal refleja sin²(2π n d cos θt / λ); el espesor d crece hacia abajo (drenaje)
+const VS = `varying vec3 vN;varying vec3 vV;varying vec3 vP;
+  void main(){vec4 wp=modelMatrix*vec4(position,1.);vP=position;vN=normalize(mat3(modelMatrix)*normal);vV=cameraPosition-wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}`;
 const filmMat = new THREE.ShaderMaterial({transparent:true, side:THREE.DoubleSide, depthWrite:false,
   uniforms:{t:{value:0}, y0:{value:-1}, yr:{value:2}},
-  vertexShader:`varying vec3 vN;varying vec3 vV;varying vec3 vP;
-  void main(){vec4 wp=modelMatrix*vec4(position,1.);vP=position;vN=normalize(mat3(modelMatrix)*normal);vV=cameraPosition-wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}`,
+  vertexShader:VS,
   fragmentShader:`uniform float t;uniform float y0;uniform float yr;varying vec3 vN;varying vec3 vV;varying vec3 vP;
   void main(){vec3 n=normalize(vN);float c=abs(dot(n,normalize(vV)));float nf=1.33;
   float st=sqrt(max(0.,1.-c*c))/nf;float ct=sqrt(1.-st*st);float h=clamp((vP.y-y0)/yr,0.,1.);
@@ -275,7 +276,8 @@ const filmMat = new THREE.ShaderMaterial({transparent:true, side:THREE.DoubleSid
   gl_FragColor=vec4(mix(I,vec3(1.),fr*.35)*1.05,.16+.45*fr+.42*dot(I,vec3(.333)));}`});
 const curvMat = new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide});
 // primero solo la profundidad: así cada píxel muestra la capa más cercana y no hay cortes por el orden de los triángulos
-const filmDepth = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({colorWrite:false, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:2})); filmDepth.renderOrder = 1; scene.add(filmDepth);
+// mismo sombreador de vértices que el color: la profundidad coincide exacta y no aparecen picos ni manchas (z-fighting)
+const filmDepth = new THREE.Mesh(geo, new THREE.ShaderMaterial({vertexShader:VS, fragmentShader:"void main(){gl_FragColor=vec4(0.);}", colorWrite:false, side:THREE.DoubleSide})); filmDepth.renderOrder = 1; scene.add(filmDepth);
 const film = new THREE.Mesh(geo, filmMat); film.renderOrder = 2; scene.add(film);
 const meshW = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color:0x9fb6d8, wireframe:true, transparent:true, opacity:.22})); meshW.visible = false; meshW.renderOrder = 3; scene.add(meshW);
 const cuMat = new THREE.MeshStandardMaterial({color:0xc9773d, metalness:.85, roughness:.32, emissive:0x2a1205});
@@ -344,7 +346,7 @@ $("reset").addEventListener("click", restart);
 $("pause").addEventListener("click", () => { running = !toggle("pause", running); $("pauseLbl").textContent = running ? "Pausa" : "Seguir"; });
 $("mold").addEventListener("click", () => { mold = toggle("mold", !mold); knobs.forEach(m => m.visible = mold); });
 $("tMesh").addEventListener("click", () => { meshW.visible = toggle("tMesh", !meshW.visible); });
-$("tCurv").addEventListener("click", () => { film.material = toggle("tCurv", film.material === filmMat) ? curvMat : filmMat; });
+$("tCurv").addEventListener("click", () => { film.material = toggle("tCurv", film.material === filmMat) ? curvMat : filmMat; filmDepth.visible = film.material === filmMat; });
 $("tRot").addEventListener("click", () => { auto = toggle("tRot", !auto); });
 $("more").addEventListener("click", () => { const o = $("sheet").hidden; $("sheet").hidden = !o; $("more").setAttribute("aria-pressed", o); });
 const spd = $("spd"), spdGo = () => { rate = +spd.value*60; $("spdOut").textContent = "×" + spd.value; }; spd.addEventListener("input", spdGo); spdGo();

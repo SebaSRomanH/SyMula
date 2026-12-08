@@ -126,7 +126,7 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   periódico) que se arrastran con mouse o dedo ("Moldear"; el arrastre se pasa al plano de la pantalla y se guarda su parte
   radial y vertical). Película: disco de 28 anillos con más puntos hacia afuera (anillo k ≈ 160·k/28, mínimo 6; borde de 160) unidos por ángulo, partiendo de un cono; relajación de Pinkall–Polthier
   (pesos cotangentes de la malla actual, Gauss–Seidel, pesos negativos cortados en 1e-4), vueltas según el tiempo real con
-  tope de 10 ms. Dibujo con three.js r128 (cdnjs): pasada previa solo de profundidad (con polygonOffset) para que se vea la capa más cercana sin cortes; color de interferencia de película delgada en un sombreador (n = 1,33,
+  tope de 10 ms. Dibujo con three.js r128 (cdnjs): pasada previa solo de profundidad con el mismo sombreador de vértices (VS) para que se vea la capa más cercana sin cortes; color de interferencia de película delgada en un sombreador (n = 1,33,
   espesor 180–900 nm que crece hacia abajo) o modo Curvatura (log10|H|). Escena oscura en todos los temas. La cámara
   ajusta la distancia para que el alambre quepa (zoom = factor). Física entre `// @fisica` y `// @fin-fisica`; prueba en
   `pruebas/jabon.js` (disco plano, solución A·r³·sin 3θ, área del ejemplo frente a Python).
