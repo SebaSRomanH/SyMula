@@ -82,7 +82,7 @@ $$(1+u_z^2)\,u_{xx}-2u_xu_z\,u_{xz}+(1+u_x^2)\,u_{zz}=0 .$$
 
 <section>
 <h2>La malla y la relajación</h2>
-<p>La película es un disco de 28 anillos por 112 puntos, y el anillo de afuera es el alambre. Para un triángulo $(a,b,c)$ con normal $\hat n$: $\partial A/\partial a=\tfrac12\,\hat n\times(c-b)$. Sumando sobre los triángulos vecinos de un vértice:</p>
+<p>La película es un disco de 28 anillos. El anillo $k$ tiene unos $160\,k/28$ puntos (mínimo 6), así los triángulos son parejos de borde a centro; el anillo de afuera, con 160 puntos, es el alambre. Para un triángulo $(a,b,c)$ con normal $\hat n$: $\partial A/\partial a=\tfrac12\,\hat n\times(c-b)$. Sumando sobre los triángulos vecinos de un vértice:</p>
 $$\nabla_i\,\text{Área}=\sum_j w_{ij}\,(x_i-x_j),\qquad w_{ij}=\tfrac12\big(\cot\alpha_{ij}+\cot\beta_{ij}\big),$$
 $$|H_i|=\frac{|\nabla_i\,\text{Área}|}{2M_i},\qquad M_i=\tfrac13\,(\text{área de los triángulos vecinos}).$$
 <p><b>Pinkall–Polthier:</b> con los pesos de la malla actual, cada vértice interior pasa al promedio ponderado de sus vecinos (Gauss–Seidel), y los pesos se recalculan en cada cuadro:</p>
@@ -103,7 +103,7 @@ $$I(\lambda)=\sin^2\!\Big(\frac{2\pi\,n_f\,d\cos\theta_t}{\lambda}\Big),\qquad \
 <ul>
 <li>Es <b>un solo archivo</b>. El dibujo 3D usa three.js (desde cdnjs); la física es JavaScript puro, entre <code>// @fisica</code> y <code>// @fin-fisica</code>.</li>
 <li><b>La física:</b> <code>wire(t)</code> da el alambre, <code>cr()</code> une los puntos de control y <code>makeMesh()</code> arma el disco con sus aristas y vecinos. <code>cone()</code> pone el punto de partida, <code>weights()</code> calcula los pesos cotangentes, <code>sweep()</code> hace una vuelta de relajación y <code>measure()</code> da el área y $|H|$.</li>
-<li><b>El dibujo:</b> un sombreador calcula el color de interferencia en cada píxel. El alambre es un tubo de cobre y los 8 puntos de control son esferas doradas.</li>
+<li><b>El dibujo:</b> primero se dibuja solo la profundidad de la película y después el color, así cada píxel muestra la capa más cercana. Un sombreador calcula el color de interferencia en cada píxel. El alambre es un tubo de cobre y los 8 puntos de control son esferas doradas.</li>
 <li><b>Moldear:</b> al arrastrar un punto, el movimiento se pasa al plano de la pantalla y se guarda solo su parte radial ($\delta r$) y vertical ($\delta y$). Arrastrar en otra parte gira la vista, y la rueda o el pellizco acercan.</li>
 <li><b>El bucle:</b> <code>frame()</code> hace vueltas de relajación según el tiempo real, con un tope de 10 ms por cuadro, y luego dibuja.</li>
 </ul>
@@ -119,6 +119,6 @@ $$I(\lambda)=\sin^2\!\Big(\frac{2\pi\,n_f\,d\cos\theta_t}{\lambda}\Big),\qquad \
 }</div>
 </section>
 <!-- @fin-html -->
-<p class="note">Comprobado en <code>pruebas/jabon.js</code>. El alambre pasa por los puntos de control y se cierra. Sobre un círculo plano, la película es el disco plano. Con ondas chicas, la película se separa de $A\,r^3\sin 3\theta$ en menos del 0,2 % de $A$. Para el alambre de ejemplo, el área (3,821) coincide en un 0,2 % con la de un cálculo independiente en Python, y la curvatura media cae a menos del 1 % de la del cono.</p>
+<p class="note">Comprobado en <code>pruebas/jabon.js</code>. El alambre pasa por los puntos de control y se cierra. Sobre un círculo plano, la película es el disco plano. Con ondas chicas, la película se separa de $A\,r^3\sin 3\theta$ en menos del 0,02 % de $A$. Para el alambre de ejemplo, el área (3,824) coincide en un 0,2 % con la de un cálculo independiente en Python, y la curvatura media cae a menos del 1 % de la del cono.</p>
 </body>
 </html>

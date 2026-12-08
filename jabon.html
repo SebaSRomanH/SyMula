@@ -176,10 +176,18 @@ function wire(t){
   const r = Math.max(0.2, 1 + P.eps*Math.cos(P.k*t) + cr(DR, t));
   return [r*Math.cos(t), P.A*Math.sin(P.n*t) + P.B*Math.cos(P.m*t + P.ph) + cr(DY, t), r*Math.sin(t)];
 }
-function makeMesh(NR, NT){
-  const N = 1 + NR*NT, NI = 1 + (NR - 1)*NT, id = (k, j) => 1 + (k - 1)*NT + ((j%NT) + NT)%NT, tl = [];
-  for (let j = 0; j < NT; j++) tl.push(0, id(1, j), id(1, j + 1));
-  for (let k = 1; k < NR; k++) for (let j = 0; j < NT; j++){ const a = id(k, j), b = id(k, j + 1), c = id(k + 1, j), d = id(k + 1, j + 1); tl.push(a, c, d, a, d, b); }
+function makeMesh(NR, NT){                          // anillos con más puntos hacia afuera: triángulos parejos, sin abanico fino al centro
+  const RC = [1], RS = [0];
+  for (let k = 1; k <= NR; k++){ RS.push(RS[k - 1] + RC[k - 1]); RC.push(k === NR ? NT : Math.max(6, Math.round(NT*k/NR))); }
+  const N = RS[NR] + NT, NI = RS[NR], id = (k, j) => RS[k] + ((j%RC[k]) + RC[k])%RC[k], tl = [];
+  for (let j = 0; j < RC[1]; j++) tl.push(0, id(1, j), id(1, j + 1));
+  for (let k = 1; k < NR; k++){                       // unir dos anillos de distinto número de puntos avanzando por ángulo
+    const ca = RC[k], cb = RC[k + 1]; let i = 0, j = 0;
+    while (i < ca || j < cb){
+      if (j < cb && (i >= ca || (j + 1)/cb <= (i + 1)/ca)){ tl.push(id(k, i), id(k + 1, j), id(k + 1, j + 1)); j++; }
+      else { tl.push(id(k, i), id(k + 1, j), id(k, i + 1)); i++; }
+    }
+  }
   const T = new Uint32Array(tl), nT = T.length/3, em = new Map(), eA = [], eB = [], triE = new Int32Array(nT*3);
   for (let t = 0; t < nT; t++) for (let c = 0; c < 3; c++){
     let i = T[3*t + (c + 1)%3], j = T[3*t + (c + 2)%3]; if (i > j) [i, j] = [j, i];
@@ -191,7 +199,7 @@ function makeMesh(NR, NT){
   for (let i = 0; i < N; i++) deg[i + 1] += deg[i];
   const adjN = new Int32Array(2*nE), adjE = new Int32Array(2*nE), fill = deg.slice(0, N);
   for (let e = 0; e < nE; e++){ const a = eA[e], b = eB[e]; adjN[fill[a]] = b; adjE[fill[a]++] = e; adjN[fill[b]] = a; adjE[fill[b]++] = e; }
-  return {NR, NT, N, NI, id, T, nT, eA, eB, nE, triE, deg, adjN, adjE, X:new Float32Array(3*N), W:new Float64Array(nE),
+  return {NR, NT, RC, N, NI, id, T, nT, eA, eB, nE, triE, deg, adjN, adjE, X:new Float32Array(3*N), W:new Float64Array(nE),
           M:new Float64Array(N), G:new Float64Array(3*N), Hv:new Float64Array(N)};
 }
 function setBoundary(S){ for (let j = 0; j < S.NT; j++){ const p = wire(TAU*j/S.NT), i = 3*S.id(S.NR, j); S.X[i] = p[0]; S.X[i + 1] = p[1]; S.X[i + 2] = p[2]; } }
@@ -199,7 +207,7 @@ function cone(S){                                    // punto de partida: cono x
   setBoundary(S); const X = S.X, c = [0, 0, 0];
   for (let j = 0; j < S.NT; j++){ const i = 3*S.id(S.NR, j); for (let d = 0; d < 3; d++) c[d] += X[i + d]/S.NT; }
   X[0] = c[0]; X[1] = c[1]; X[2] = c[2];
-  for (let k = 1; k < S.NR; k++) for (let j = 0; j < S.NT; j++){ const r = k/S.NR, i = 3*S.id(k, j), b = 3*S.id(S.NR, j); for (let d = 0; d < 3; d++) X[i + d] = c[d] + r*(X[b + d] - c[d]); }
+  for (let k = 1; k < S.NR; k++) for (let j = 0; j < S.RC[k]; j++){ const r = k/S.NR, i = 3*S.id(k, j), p = wire(TAU*j/S.RC[k]); for (let d = 0; d < 3; d++) X[i + d] = c[d] + r*(p[d] - c[d]); }
 }
 function weights(S){
   const X = S.X, T = S.T, W = S.W; W.fill(0);
@@ -243,7 +251,7 @@ const PRE = [["Ondas", {n:3, A:.35, B:.17, m:6, ph:.7, eps:.15, k:2}], ["Silla",
 const DEF = [["n", "Ondulaciones n", 1, 8, 1], ["A", "Altura de las ondas A", 0, .8, .01], ["B", "Onda extra B", 0, .5, .01],
   ["m", "Vueltas de la onda extra m", 1, 12, 1], ["ph", "Corrimiento de la onda extra φ", 0, 6.28, .01],
   ["eps", "Deformación de la planta ε", 0, .35, .01], ["k", "Lóbulos de la planta k", 2, 6, 1]];
-const S = makeMesh(28, 112);
+const S = makeMesh(28, 160);
 let running = true, auto = true, mold = true, rate = 6*60, acc = 0, iters = 0, prevA = 0, wireDirty = true, eq = false;
 
 // ---------- Escena 3D ----------
@@ -266,6 +274,8 @@ const filmMat = new THREE.ShaderMaterial({transparent:true, side:THREE.DoubleSid
   vec3 I=.5-.5*cos(12.566371*nf*d*ct/vec3(650.,532.,450.));float fr=.04+.96*pow(1.-c,5.);
   gl_FragColor=vec4(mix(I,vec3(1.),fr*.35)*1.05,.16+.45*fr+.42*dot(I,vec3(.333)));}`});
 const curvMat = new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide});
+// primero solo la profundidad: así cada píxel muestra la capa más cercana y no hay cortes por el orden de los triángulos
+const filmDepth = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({colorWrite:false, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:2})); filmDepth.renderOrder = 1; scene.add(filmDepth);
 const film = new THREE.Mesh(geo, filmMat); film.renderOrder = 2; scene.add(film);
 const meshW = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color:0x9fb6d8, wireframe:true, transparent:true, opacity:.22})); meshW.visible = false; meshW.renderOrder = 3; scene.add(meshW);
 const cuMat = new THREE.MeshStandardMaterial({color:0xc9773d, metalness:.85, roughness:.32, emissive:0x2a1205});

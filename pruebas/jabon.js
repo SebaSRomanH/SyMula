@@ -19,17 +19,17 @@ module.exports = function(){
   const a = M.wire(0), b = M.wire(2*Math.PI);
   check("Jabón", "el alambre se cierra (1 + distancia entre t = 0 y t = 2π)", 1 + Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), 1, 1e-12);
 
-  // 2) círculo plano: la película es el disco plano (área del polígono de 112 lados)
+  // 2) círculo plano: la película es el disco plano (área del polígono de 160 lados)
   shape({});
-  let S = M.makeMesh(28, 112); M.cone(S);
+  let S = M.makeMesh(28, 160); M.cone(S);
   let r = relax(S, 400), ymax = 0;
   for (let v = 0; v < S.N; v++) ymax = Math.max(ymax, Math.abs(S.X[3*v + 1]));
-  check("Jabón", "círculo plano: área = disco", r.area, 56*Math.sin(2*Math.PI/112), 1e-6);
+  check("Jabón", "círculo plano: área = disco", r.area, 80*Math.sin(2*Math.PI/160), 1e-6);
   check("Jabón", "círculo plano: la película queda plana (1 + altura máxima)", 1 + ymax, 1, 1e-9);
 
   // 3) ondas chicas sobre un círculo: z ≈ A·r³·sin(3θ) (solución de Laplace, límite lineal de H = 0)
   shape({A:.02});
-  S = M.makeMesh(28, 112); M.cone(S); relax(S, 3000);
+  S = M.makeMesh(28, 160); M.cone(S); relax(S, 3000);
   let worst = 0;
   for (let v = 0; v < S.N; v++){ const x = S.X[3*v], z = S.X[3*v + 2], y = S.X[3*v + 1], rr = Math.hypot(x, z);
     worst = Math.max(worst, Math.abs(y - .02*rr**3*Math.sin(3*Math.atan2(z, x)))); }
@@ -37,7 +37,7 @@ module.exports = function(){
 
   // 4) alambre de ejemplo: área mínima igual a la del cálculo en Python (malla 30 × 120: 3,82994) y H casi nula
   shape({A:.35, B:.17, m:6, ph:.7, eps:.15, k:2});
-  S = M.makeMesh(28, 112); M.cone(S); M.weights(S);
+  S = M.makeMesh(28, 160); M.cone(S); M.weights(S);
   const c0 = M.measure(S); r = relax(S, 3000);
   check("Jabón", "alambre de ejemplo: área mínima", r.area, 3.82994, 0.005);
   check("Jabón", "el área baja desde el cono (área final / área del cono)", r.area/c0.area, 3.82994/4.50109, 0.01);
