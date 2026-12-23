@@ -44,7 +44,7 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   ondas, Electromagnetismo, Fluidos y calor, Matemática; el README usa los mismos grupos). El logo (`img/symula-logo.png`, con texto de respaldo
   si falta); en temas oscuros va sobre una placa clara.
 - `gravitacion.html`: gravitación y leyes de Kepler. Leapfrog con paso adaptativo (√(rⁿ⁺¹/M)),
-  ley de fuerza 1/rⁿ con n = 0,5 / 1 / 2 / 3, modo Sol fijo y modo N cuerpos (hasta 4) con fusión
+  ley de fuerza 1/rⁿ con n = 0,5 / 1 / 2 / 3, modo Sol fijo y modo N cuerpos (hasta 6) con fusión
   que conserva masa y momento. Vistas de 1.ª ley (elipse osculadora y focos), 2.ª (áreas por sectores
   de tiempo igual) y 3.ª (gráfico T² vs a³ medido por vuelta). Unidades: r = 1 UA, 1 año = 2π.
   Hasta 6 masas, mostradas en unidades (100 unidades = 1 Sol = masa interna 1). Panel superior (oculto a pedido de Sebas; el código que lo llena sigue) con
@@ -69,6 +69,9 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   misma c = 6 (Sol: rₛ = 0,056); funciones invPow(r, M), tdyn, vcirc, phi(r, M) y sunR() la aplican en todo. En el
   modo Sol el centro se dibuja como agujero negro con la última órbita estable (3 rₛ) punteada; en N cuerpos el par
   usa M = m_i + m_j y se fusiona a R_i + R_j + rₛ.
+  En el modo Sol se pueden crear hasta 100 planetas (MAXP; cuenta `born`, los creados aunque caigan o se escapen; aviso
+  a los 90). Al llegar a 100, `startCollapse()` hace caer todo al centro en 2,2 s, destella y abre `bigbang.html?desde=orbitas`
+  (pedido de Rafita, el sobrino). Con más de 10 planetas las estelas se acortan (1500·10/n puntos, mínimo 150).
 - `ondas-sonoras.html`: ondas de presión 2D por diferencias finitas en salas rectangular, circular,
   triangular, elíptica y romboide (paredes rígidas). Modos analíticos (rectángulo, Bessel en círculo,
   Lamé en triángulo) y medidos por FFT en elipse/romboide. Hasta 3 fuentes omni/cardioide/dipolo con
@@ -107,6 +110,14 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   micrófono), ruido gaussiano ("Ruido en el camino" → SNR = 40 − 0,45·r dB), receptor I/Q con FIR Blackman (envolvente
   en AM, discriminador de fase en FM). Muestra la calidad recibida en dB y en palabras. La franja 2 alinea el mensaje con la onda (AM: envolvente; FM: onda
   apretada o suelta) con etiquetas. Prueba en `pruebas/radio.js`.
+- `bigbang.html` (Big Bang, grupo Gravitación y movimiento): 5 etapas con Atrás / Repetir / Siguiente: explosión (bola que
+  se estira y se enfría), granitos cuánticos (mapa rojo/azul tipo fondo de microondas), la gravedad junta (telaraña),
+  estrellas (celdas con más de 3,5 veces la densidad media) y galaxias (picos de más de 7 veces, hasta 14 espirales).
+  Física: caja periódica comóvil, 64 × 64 partículas, partícula-malla con FFT (∇²φ = C·δ, C = 1), arrastre de Hubble
+  dv/dt = a − H·v (H = 0,5), crecimiento lineal δ ∝ e^{s t} con s = (−H + √(H² + 4C))/2. Granitos de Zel'dovich con
+  P(k) ∝ k^0·e^{−(k/16·2π)²} sin modos con k < 3·2π, corrimiento rms 0,15 celdas. "Granitos: no" deja la malla perfecta y no
+  se forma nada (la lección). Tiempos de etapa 3,4 / 4,4 / 5,2 medidos con la simulación. Sin ficha PDF todavía.
+  Física entre `// @fisica` y `// @fin-fisica`; prueba en `pruebas/bigbang.js` (6 comprobaciones).
 - `imanes.html` (Imanes y electrones): imanes 2D (infinitos en z) como corrientes de borde K_z = M_x n_y − M_y n_x en trozos de 0,06; A_z = −Σ I ln r,
   B = Σ I(−Δy, Δx)/(r² + 0,004). Líneas = curvas de nivel de A_z (marching squares, ΔA por percentiles), brújulas y color
   log|B|. 9 configuraciones (barra, atraen, repelen, herradura, bobina, cable, Tierra, campo uniforme Bz y "Al azar":

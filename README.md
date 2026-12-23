@@ -22,6 +22,7 @@ La física se entiende mejor cuando se puede tocar. En SyMula no hay que leer pr
 | Gravitación y movimiento | Planetas y gravedad | Crear planetas, lanzarlos y descubrir las tres leyes de Kepler, hasta con agujeros negros. |
 |  | Lanzamiento vertical | Lanzar una pelota en la Tierra, la Luna, Marte o Júpiter y medir cuánto sube. |
 |  | Bola de agua | Mover una luna alrededor de una bola de agua y ver cómo levanta las mareas. |
+|  | Big Bang | Ver nacer un universo en 5 etapas: explosión, granitos cuánticos, la gravedad junta el gas, se encienden estrellas y se forman galaxias. Sin granitos, no se forma nada. |
 | Acústica y ondas | Sonido en una sala | Mover un parlante y un oyente, y ver dónde el sonido se hace fuerte o se apaga. |
 |  | Figuras de Lissajous | Dibujar figuras con dos notas, una en cada oído. |
 | Electromagnetismo | Imanes y electrones | Ver el campo de imanes, bobinas, cables y de la Tierra, o uno al azar, y soltar electrones para ver cómo lo cruzan. |
