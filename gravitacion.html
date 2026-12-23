@@ -224,7 +224,7 @@ body{position:relative}
 "use strict";
 // Física: unidades con r = 1 (1 UA) de referencia y G·M☉ = 1, así una órbita circular en r = 1
 // tarda 2π unidades = 1 año. Sol fijo: a(r) = 1/r^n.  Masas que se atraen: cada masa j acelera a i con m_j / r^n.
-const DT = 0.0025, SUB = 6, SUN_R = 0.07, ESCAPE = 56, FAR = 2000, TRAIL = 1500, MAXP = 10, MAXN = 6, RMIN = 0.02;
+const DT = 0.0025, SUB = 6, SUN_R = 0.07, ESCAPE = 56, FAR = 2000, TRAIL = 1500, MAXP = 100, MAXN = 6, RMIN = 0.02;
 const ETA = 0.015, MAXSUB = 4000, TRAIL_STEP = 0.006, YEAR = 2*Math.PI;
 const COLORS = ["#5ec8f2","#f27b9b","#9be37c","#c7a2ff","#ffd166","#4fd1c5","#ff8a5c","#f0a742"];
 const INFO_C = {}, INFO_N = "", FML = {}, KEP = {};   // (textos de la versión técnica: no se usan aquí)
@@ -501,7 +501,9 @@ function makeBody(x, y, vx, vy, m){ return {x, y, vx, vy, ax:0, ay:0, m, kind:"s
 function addBody(x, y, vx, vy){
   if (mode === "central"){
     const b = makeBody(x, y, vx, vy, 0); [b.ax, b.ay] = accC(x, y);
-    bodies.push(b); if (bodies.length > MAXP) bodies.shift();
+    bodies.push(b); born++;                                    // cuenta los creados (aunque después caigan o se escapen)
+    if (born >= MAXP) startCollapse();                         // universo lleno: todo cae al centro y nace otro
+    else if (born === MAXP - 10) toast("Faltan 10 planetas para que el universo se llene.");
   } else {
     if (bodies.length >= MAXN){ toast("Máximo 6 masas. Usa Borrar para empezar de nuevo."); return; }
     bodies.push(makeBody(x, y, vx, vy, newMass)); zeroMomentum(bodies); accN(bodies);
@@ -905,7 +907,7 @@ function setLaw(v){
   select(sel); updateCard();
 }
 function setMode(m){
-  mode = m; lasers = []; bodies = []; colorIdx = 0; ghosts = []; novas = []; comets = []; dN = 0; camX = 0; camY = 0; setUZ(1); scale = baseScale*uz; select(null);
+  mode = m; born = 0; lasers = []; bodies = []; colorIdx = 0; ghosts = []; novas = []; comets = []; dN = 0; camX = 0; camY = 0; setUZ(1); scale = baseScale*uz; select(null);
   document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
   $("kepRow").hidden = mode !== "central"; $("nbRow").hidden = mode !== "nbody";
   if (mode === "central"){
@@ -937,7 +939,7 @@ $("play").addEventListener("click", () => { paused = !paused; $("playIcon").inne
 // Reloj: a 1x avanzan SUB·DT = 0,015 unidades por 1/60 s, así 1 año (2π) dura unos 7 s.
 const SPEEDS = [1, 2, 0.5, 0.25];
 $("spd").addEventListener("click", () => { speed = SPEEDS[(SPEEDS.indexOf(speed)+1) % SPEEDS.length]; $("spdLbl").textContent = String(speed).replace(".", ",") + "x"; });
-$("clr").addEventListener("click", () => { lasers = []; bodies = []; colorIdx = 0; ghosts = []; novas = []; comets = []; dN = 0; select(null); });
+$("clr").addEventListener("click", () => { born = 0; lasers = []; bodies = []; colorIdx = 0; ghosts = []; novas = []; comets = []; dN = 0; select(null); });
 $("dustClr").addEventListener("click", () => { dN = 0; });
 $("info").addEventListener("click", () => {
   const open = $("explain").hidden; $("explain").hidden = !open;
@@ -1043,6 +1045,7 @@ function boundVel(x, y, vx, vy, massless){
 }
 const dragVel = (massless) => { const [x, y] = toWorld(drag.sx, drag.sy); return boundVel(x, y, (drag.ex-drag.sx)/baseScale*1.6, (drag.ey-drag.sy)/baseScale*1.6, massless); };
 cv.addEventListener("pointerdown", e => {
+  if (bigCrunch) return;
   try { cv.setPointerCapture(e.pointerId); } catch (err) {}
   if (gestureDown(e)) return;
   const [sx, sy] = pos(e);
@@ -1264,11 +1267,30 @@ function draw(time){
 function pushTrail(b){
   const l = b.trail[b.trail.length-1];
   if (l && Math.hypot(b.x-l[0], b.y-l[1]) < TRAIL_STEP) return;
-  b.trail.push([b.x, b.y]); if (b.trail.length > TRAIL) b.trail.shift();
+  b.trail.push([b.x, b.y]);
+  const lim = bodies.length > 10 ? Math.max(150, TRAIL*10/bodies.length | 0) : TRAIL;   // con muchos planetas, estelas más cortas
+  if (b.trail.length > lim) b.trail.splice(0, b.trail.length - lim);
+}
+// Colapso: con 100 planetas el universo se llena; en 2 s todo cae al centro, destella y se abre el Big Bang.
+let bigCrunch = null, born = 0;
+function startCollapse(){ if (bigCrunch) return; bigCrunch = {t0: performance.now()}; drag = null; toast("¡El universo se llenó! Todo cae al centro…", 2500); }
+function collapseFrame(time){
+  const u = Math.min(1, (time - bigCrunch.t0)/2200), k = 1 - 0.06*(1 + 4*u);   // cada cuadro todo se acerca más rápido al centro
+  for (const b of bodies){ b.x *= k; b.y *= k; b.trail.length = Math.max(1, b.trail.length - 40); }
+  for (let i = 0; i < dN; i++){ dX[i] *= k; dY[i] *= k; }
+  for (const c of comets){ c.x *= k; c.y *= k; c.trail.length = 1; }
+  camX *= 0.9; camY *= 0.9;
+  draw(time);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);                    // destello final, en blanco cálido
+  const f = Math.max(0, (u - 0.55)/0.45);
+  if (f > 0){ ctx.fillStyle = `rgba(255,248,230,${(f*f).toFixed(3)})`; ctx.fillRect(0, 0, Wd, Hd); }
+  if (u >= 1){ location.href = "bigbang.html?desde=orbitas"; return; }
+  requestAnimationFrame(frame);
 }
 function substeps(T, tdyn){ const k = Math.min(MAXSUB, Math.max(1, Math.ceil(T/Math.min(DT, ETA*tdyn)))); return [k, T/k]; }
 let dataT = 0, lastT = 0;
 function frame(time){
+  if (bigCrunch){ collapseFrame(time || performance.now()); return; }
   const dt60 = lastT ? Math.min(50, time - lastT)/16.7 : 1; lastT = time;   // avanza según el tiempo real (60 o 120 Hz)
   if (!paused){
     const T = SUB*speed*DT*dt60;
