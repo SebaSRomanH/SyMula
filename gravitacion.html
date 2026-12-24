@@ -224,7 +224,7 @@ body{position:relative}
 "use strict";
 // Física: unidades con r = 1 (1 UA) de referencia y G·M☉ = 1, así una órbita circular en r = 1
 // tarda 2π unidades = 1 año. Sol fijo: a(r) = 1/r^n.  Masas que se atraen: cada masa j acelera a i con m_j / r^n.
-const DT = 0.0025, SUB = 6, SUN_R = 0.07, ESCAPE = 56, FAR = 2000, TRAIL = 1500, MAXP = 100, MAXN = 6, RMIN = 0.02;
+const DT = 0.0025, SUB = 6, SUN_R = 0.07, ESCAPE = 56, FAR = 2000, TRAIL = 1500, MAXP = 100, MAXN = 100, RMIN = 0.02;
 const ETA = 0.015, MAXSUB = 4000, TRAIL_STEP = 0.006, YEAR = 2*Math.PI;
 const COLORS = ["#5ec8f2","#f27b9b","#9be37c","#c7a2ff","#ffd166","#4fd1c5","#ff8a5c","#f0a742"];
 const INFO_C = {}, INFO_N = "", FML = {}, KEP = {};   // (textos de la versión técnica: no se usan aquí)
@@ -505,8 +505,9 @@ function addBody(x, y, vx, vy){
     if (born >= MAXP) startCollapse();                         // universo lleno: todo cae al centro y nace otro
     else if (born === MAXP - 10) toast("Faltan 10 planetas para que el universo se llene.");
   } else {
-    if (bodies.length >= MAXN){ toast("Máximo 6 masas. Usa Borrar para empezar de nuevo."); return; }
-    bodies.push(makeBody(x, y, vx, vy, newMass)); zeroMomentum(bodies); accN(bodies);
+    bodies.push(makeBody(x, y, vx, vy, newMass)); zeroMomentum(bodies); accN(bodies); born++;
+    if (born >= MAXN) startCollapse();                         // igual que con los planetas: a las 100 masas, Big Bang
+    else if (born === MAXN - 10) toast("Faltan 10 masas para que el universo se llene.");
   }
   updateCount();
 }
@@ -528,7 +529,8 @@ function predict(x, y, vx, vy, massless){
     if (bodies.length >= MAXN && !massless) return pts;
     const bs = bodies.map(b => ({x:b.x, y:b.y, vx:b.vx, vy:b.vy, ax:0, ay:0, m:b.m}));
     const me = {x, y, vx, vy, ax:0, ay:0, m:massless ? 1e-6 : newMass}; bs.push(me); zeroMomentum(bs); accN(bs);
-    for (let k = 0; k < 1600; k++){ stepN(bs); if (k % 4 === 0) pts.push([me.x, me.y]); }
+    const t0 = performance.now();                    // con muchas masas la predicción se corta a los 6 ms
+    for (let k = 0; k < 1600; k++){ stepN(bs); if (k % 4 === 0) pts.push([me.x, me.y]); if ((k & 15) === 15 && performance.now() - t0 > 6) break; }
   }
   return pts;
 }
@@ -1306,10 +1308,11 @@ function frame(time){
       if (sel && sel.dead) select(bodies.find(b => !b.dead) || null);
       bodies = bodies.filter(p => !p.dead);
     } else if (bodies.length){
-      let left = T;
+      let left = T; const t0 = performance.now();      // tope de 14 ms por cuadro: con 100 masas el tiempo corre más lento en vez de trabarse
       while (left > 1e-12){
         const [k, h] = substeps(left, tDynN(bodies)), n0 = bodies.length;
         for (let s = 0; s < k; s++){
+          if (performance.now() - t0 > 14){ left = 0; break; }
           stepN(bodies, h); left -= h;
           while (mergeN(bodies));
           bodies.forEach(pushTrail);
