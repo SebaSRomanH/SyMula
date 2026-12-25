@@ -44,10 +44,10 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   ondas, Electromagnetismo, Fluidos y calor, Matemática; el README usa los mismos grupos). El logo (`img/symula-logo.png`, con texto de respaldo
   si falta); en temas oscuros va sobre una placa clara.
 - `gravitacion.html`: gravitación y leyes de Kepler. Leapfrog con paso adaptativo (√(rⁿ⁺¹/M)),
-  ley de fuerza 1/rⁿ con n = 0,5 / 1 / 2 / 3, modo Sol fijo y modo N cuerpos (hasta 6) con fusión
+  ley de fuerza 1/rⁿ con n = 0,5 / 1 / 2 / 3, modo Sol fijo y modo N cuerpos (hasta 100) con fusión
   que conserva masa y momento. Vistas de 1.ª ley (elipse osculadora y focos), 2.ª (áreas por sectores
   de tiempo igual) y 3.ª (gráfico T² vs a³ medido por vuelta). Unidades: r = 1 UA, 1 año = 2π.
-  Hasta 6 masas, mostradas en unidades (100 unidades = 1 Sol = masa interna 1). Panel superior (oculto a pedido de Sebas; el código que lo llena sigue) con
+  Masas mostradas en unidades (100 unidades = 1 Sol = masa interna 1). Panel superior (oculto a pedido de Sebas; el código que lo llena sigue) con
   la energía (φ = −r^(1−n)/(n−1), ln r si n = 1) y la explicación detrás de "?". Vista fija: se mueve
   arrastrando con dos dedos, con el botón "Mover" o con el botón derecho del mouse; zoom con +/−, pellizco
   o rueda. Polvo galáctico sin masa ("en órbita" alrededor de la estrella dominante o "quieto"),
@@ -64,13 +64,18 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   La botonera flota sobre el espacio y los botones son semitransparentes (--dock-h corre los botones de
   las esquinas). "Modo noche" en "Más": filtro CSS verde sobre toda la página, recordado en localStorage.
   Láser (tercera opción del botón de polvo, en "Más"): rayo de luz con c = 6 que se curva con a = 2·g
-  (relatividad general), hasta 3 fijos en el espacio. El polvo funciona aunque no haya masas (queda quieto).
+  (relatividad general), hasta 3 fijos en el espacio. Con la ley "agujero negro" usa la trayectoria exacta de la luz
+  (`photonGR`: a = (3/2)·rₛ·h²/r⁴, h = |r × v|): esfera de fotones en 1,5 rₛ y captura bajo b ≈ 2,6 rₛ (antes 4,8 rₛ).
+  Al arrastrar para lanzar, `launchLabel` dice "vuelve", "cae al Sol" o "impulso máximo" según la energía E = v²/2 + φ(r). El polvo funciona aunque no haya masas (queda quieto).
   Ley "agujero negro" (quinto botón de la ley de fuerza): Paczyński–Wiita, a = M/(r − rₛ)², rₛ = 2M/c² con la
   misma c = 6 (Sol: rₛ = 0,056); funciones invPow(r, M), tdyn, vcirc, phi(r, M) y sunR() la aplican en todo. En el
   modo Sol el centro se dibuja como agujero negro con la última órbita estable (3 rₛ) punteada; en N cuerpos el par
   usa M = m_i + m_j y se fusiona a R_i + R_j + rₛ.
-  En el modo Sol se pueden crear hasta 100 planetas (MAXP; cuenta `born`, los creados aunque caigan o se escapen; aviso
-  a los 90). Al llegar a 100, `startCollapse()` hace caer todo al centro en 2,2 s, destella y abre `bigbang.html?desde=orbitas`
+  En el modo Sol se pueden crear hasta 100 planetas (MAXP) y en N cuerpos hasta 100 masas (MAXN); cuenta `born`, los creados
+  aunque caigan, se escapen o se fusionen; aviso a los 90. En N cuerpos el paso tiene tope de 14 ms por cuadro y la
+  predicción de 6 ms. El radio de cada cuerpo se guarda (`rad(b)`: recalcula la raíz cúbica solo si cambió b.m) y los
+  bucles de pares usan distancias al cuadrado o Math.sqrt en vez de Math.hypot: 4,4 veces más pasos por segundo con
+  100 masas, mismo resultado. Prueba de N cuerpos en `pruebas/ncuerpos.js` (órbita de dos cuerpos, fusión, radio guardado). Al llegar a 100, `startCollapse()` hace caer todo al centro en 2,2 s, destella y abre `bigbang.html?desde=orbitas`
   (pedido de Rafita, el sobrino). Con más de 10 planetas las estelas se acortan (1500·10/n puntos, mínimo 150).
 - `ondas-sonoras.html`: ondas de presión 2D por diferencias finitas en salas rectangular, circular,
   triangular, elíptica y romboide (paredes rígidas). Modos analíticos (rectángulo, Bessel en círculo,
@@ -151,4 +156,5 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   y imprimir con Edge sin ventana: `msedge --headless=new --no-pdf-header-footer --virtual-time-budget=15000
   --print-to-pdf=docs\<simulador>.pdf http://127.0.0.1:8765/docs/fuentes/<simulador>.html`.
 - Pruebas contra la teoría en `pruebas/` (`node pruebas/todas.js`; `--rapido` omite los fluidos, que tardan ~15 min).
-- Si cambia la física de un simulador, actualizar su ficha. En fórmulas, escribir `<` como `\lt` o `&lt;`.
+- Si cambia la física de un simulador, actualizar su ficha. Imprimirla con Edge en Windows: Chrome en Linux la deja en 4 hojas.
+- Commits y pull requests: sin "Generated with Claude Code" ni link de sesión; los PR terminan con "Potenciado por Claude Code". En fórmulas, escribir `<` como `\lt` o `&lt;`.

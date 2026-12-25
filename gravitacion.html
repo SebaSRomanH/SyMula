@@ -224,7 +224,7 @@ body{position:relative}
 "use strict";
 // Física: unidades con r = 1 (1 UA) de referencia y G·M☉ = 1, así una órbita circular en r = 1
 // tarda 2π unidades = 1 año. Sol fijo: a(r) = 1/r^n.  Masas que se atraen: cada masa j acelera a i con m_j / r^n.
-const DT = 0.0025, SUB = 6, SUN_R = 0.07, ESCAPE = 56, FAR = 2000, TRAIL = 1500, MAXP = 100, MAXN = 6, RMIN = 0.02;
+const DT = 0.0025, SUB = 6, SUN_R = 0.07, ESCAPE = 56, FAR = 2000, TRAIL = 1500, MAXP = 100, MAXN = 100, RMIN = 0.02;
 const ETA = 0.015, MAXSUB = 4000, TRAIL_STEP = 0.006, YEAR = 2*Math.PI;
 const COLORS = ["#5ec8f2","#f27b9b","#9be37c","#c7a2ff","#ffd166","#4fd1c5","#ff8a5c","#f0a742"];
 const INFO_C = {}, INFO_N = "", FML = {}, KEP = {};   // (textos de la versión técnica: no se usan aquí)
@@ -249,6 +249,9 @@ let camX = 0, camY = 0, uz = 1;
 const toWorld = (sx, sy) => [(sx-cx)/scale + camX, (sy-cy)/scale + camY];
 const toScreen = (x, y) => [cx+(x-camX)*scale, cy+(y-camY)*scale];
 const radius = m => 0.035*Math.cbrt(m);
+// Radio guardado en cada cuerpo: la raíz cúbica solo se recalcula si cambió su masa (al fusionarse, tragar polvo o
+// hacer supernova). Así no hay que acordarse de actualizarlo en cada lugar que toca b.m.
+const rad = b => b._m === b.m ? b._r : (b._m = b.m, b._r = radius(b.m));
 // Ley de fuerza. Con 1/rⁿ: a = M/rⁿ. Con "agujero negro" (Paczyński–Wiita, 1980): a = M/(r − rₛ)², con el radio
 // de Schwarzschild rₛ = 2M/c². Imita la relatividad general: no hay órbitas estables más cerca de 3 rₛ, lo que
 // pasa por debajo de 2 rₛ viniendo de lejos cae, y el punto más cercano de la órbita gira en cada vuelta.
@@ -281,9 +284,9 @@ const aliveC = p => { const r = Math.hypot(p.x, p.y); return r > sunR() && r < F
 function accN(bs){
   for (const b of bs){ b.ax = 0; b.ay = 0; }
   for (let i = 0; i < bs.length; i++) for (let j = i+1; j < bs.length; j++){
-    const a = bs[i], b = bs[j], dx = b.x-a.x, dy = b.y-a.y, r = Math.hypot(dx, dy) || 1e-9;
+    const a = bs[i], b = bs[j], dx = b.x-a.x, dy = b.y-a.y, r = Math.sqrt(dx*dx + dy*dy) || 1e-9;   // sqrt es más rápido que hypot
     // sin fusión, la fuerza se suaviza dentro de los radios para que las masas se atraviesen sin dispararse
-    const s = invPow(Math.max(r, mergeOn ? RMIN : radius(a.m)+radius(b.m)+rsOf(a.m+b.m)), a.m+b.m)/r;
+    const s = invPow(Math.max(r, mergeOn ? RMIN : rad(a)+rad(b)+rsOf(a.m+b.m)), a.m+b.m)/r;
     a.ax += b.m*s*dx; a.ay += b.m*s*dy; b.ax -= a.m*s*dx; b.ay -= a.m*s*dy;
   }
 }
@@ -296,18 +299,20 @@ function stepN(bs, h = DT){
 function tDynN(bs){
   let t = Infinity;
   for (let i = 0; i < bs.length; i++) for (let j = i+1; j < bs.length; j++){
-    const a = bs[i], b = bs[j];
-    const r = Math.max(Math.hypot(b.x-a.x, b.y-a.y), mergeOn ? RMIN : radius(a.m)+radius(b.m)+rsOf(a.m+b.m));
-    t = Math.min(t, tdyn(r, a.m+b.m));
+    const a = bs[i], b = bs[j], dx = b.x-a.x, dy = b.y-a.y, M = a.m+b.m;
+    const r = Math.max(Math.sqrt(dx*dx + dy*dy), mergeOn ? RMIN : rad(a)+rad(b)+rsOf(M));
+    t = Math.min(t, r/(M*invPow(r, M)));            // t² = r/a: se compara al cuadrado y la raíz va una sola vez
   }
-  return t;
+  return Math.sqrt(t);
 }
 const tDynC = p => tdyn(Math.max(Math.hypot(p.x, p.y), RMIN), 1);
 function mergeN(bs){                                 // choque: fusión con conservación de masa y momento
   if (!mergeOn) return false;
-  for (let i = 0; i < bs.length; i++) for (let j = i+1; j < bs.length; j++){
-    const a = bs[i], b = bs[j];
-    if (Math.hypot(b.x-a.x, b.y-a.y) < radius(a.m)+radius(b.m)+rsOf(a.m+b.m)){
+  for (let i = 0; i < bs.length; i++){
+    const a = bs[i], ra = rad(a);
+    for (let j = i+1; j < bs.length; j++){
+    const b = bs[j], dx = b.x-a.x, dy = b.y-a.y, d = ra+rad(b)+rsOf(a.m+b.m);
+    if (dx*dx + dy*dy < d*d){                        // distancias al cuadrado: sin raíz
       const big = a.m >= b.m ? a : b, small = big === a ? b : a, M = a.m+b.m;
       const kinds = [a.kind, b.kind];                 // un agujero negro se traga lo que toca; si no, manda la estrella de neutrones
       big.kind = kinds.includes("bh") ? "bh" : kinds.includes("neutron") ? "neutron" : "star";
@@ -315,6 +320,7 @@ function mergeN(bs){                                 // choque: fusión con cons
       big.vx = (a.vx*a.m+b.vx*b.m)/M; big.vy = (a.vy*a.m+b.vy*b.m)/M; big.m = M;
       if (bs === bodies){ onMerge(big, small); collapse(big); }
       bs.splice(bs.indexOf(small), 1); accN(bs); return true;
+    }
     }
   }
   return false;
@@ -395,8 +401,8 @@ function accDust(x, y){                              // deja la aceleración en 
   }
   for (const b of bodies){
     const dx = b.x-x, dy = b.y-y, r = Math.sqrt(dx*dx + dy*dy);
-    if (mergeOn && r < radius(b.m) + rsOf(b.m)){ gHit = b; return false; }
-    const a = b.m*invPow(Math.max(r, mergeOn ? RMIN : radius(b.m) + rsOf(b.m)), b.m)/r; gax += a*dx; gay += a*dy;
+    if (mergeOn && r < rad(b) + rsOf(b.m)){ gHit = b; return false; }
+    const a = b.m*invPow(Math.max(r, mergeOn ? RMIN : rad(b) + rsOf(b.m)), b.m)/r; gax += a*dx; gay += a*dy;
   }
   return true;
 }
@@ -420,7 +426,7 @@ function stepDust(T){
       const mg = dB[i] === GAS ? GAS_M : DUST_M;
       for (const b of bodies){
         const dx = x-b.x, dy = y-b.y, r = Math.sqrt(dx*dx + dy*dy);
-        const a = mg*invPow(Math.max(r, mergeOn ? RMIN : radius(b.m) + rsOf(b.m)), b.m)/r*T; b.vx += a*dx; b.vy += a*dy;
+        const a = mg*invPow(Math.max(r, mergeOn ? RMIN : rad(b) + rsOf(b.m)), b.m)/r*T; b.vx += a*dx; b.vy += a*dy;
       }
     }
     if (!alive || x*x + y*y > ESCAPE*ESCAPE){ dN--; dX[i] = dX[dN]; dY[i] = dY[dN]; dVX[i] = dVX[dN]; dVY[i] = dVY[dN]; dC[i] = dC[dN]; dB[i] = dB[dN]; i--; continue; }
@@ -505,8 +511,9 @@ function addBody(x, y, vx, vy){
     if (born >= MAXP) startCollapse();                         // universo lleno: todo cae al centro y nace otro
     else if (born === MAXP - 10) toast("Faltan 10 planetas para que el universo se llene.");
   } else {
-    if (bodies.length >= MAXN){ toast("Máximo 6 masas. Usa Borrar para empezar de nuevo."); return; }
-    bodies.push(makeBody(x, y, vx, vy, newMass)); zeroMomentum(bodies); accN(bodies);
+    bodies.push(makeBody(x, y, vx, vy, newMass)); zeroMomentum(bodies); accN(bodies); born++;
+    if (born >= MAXN) startCollapse();                         // igual que con los planetas: a las 100 masas, Big Bang
+    else if (born === MAXN - 10) toast("Faltan 10 masas para que el universo se llene.");
   }
   updateCount();
 }
@@ -528,7 +535,8 @@ function predict(x, y, vx, vy, massless){
     if (bodies.length >= MAXN && !massless) return pts;
     const bs = bodies.map(b => ({x:b.x, y:b.y, vx:b.vx, vy:b.vy, ax:0, ay:0, m:b.m}));
     const me = {x, y, vx, vy, ax:0, ay:0, m:massless ? 1e-6 : newMass}; bs.push(me); zeroMomentum(bs); accN(bs);
-    for (let k = 0; k < 1600; k++){ stepN(bs); if (k % 4 === 0) pts.push([me.x, me.y]); }
+    const t0 = performance.now();                    // con muchas masas la predicción se corta a los 6 ms
+    for (let k = 0; k < 1600; k++){ stepN(bs); if (k % 4 === 0) pts.push([me.x, me.y]); if ((k & 15) === 15 && performance.now() - t0 > 6) break; }
   }
   return pts;
 }
@@ -668,6 +676,33 @@ function drawComets(){
 // aquí c = 6 (unos 180 km/s) para que la curva se vea: rozando el Sol se desvía unos 30°.
 const MAXL = 3;
 let lasers = [];
+// Luz cerca de un agujero negro (ley "agujero negro"): trayectoria exacta de la luz en Schwarzschild,
+// d²u/dφ² + u = (3/2)·rₛ·u² con u = 1/r, escrita como aceleración hacia la masa a = (3/2)·rₛ·h²/r⁴, h = |r × v|.
+// Lejos da la desviación 2rₛ/b = 4M/(c²b) de siempre; cerca, la esfera de fotones en 1,5 rₛ y la captura
+// de la luz que pasa a menos de b = (3√3/2)·rₛ ≈ 2,6 rₛ. Devuelve a/r para multiplicar por el vector.
+function photonGR(dx, dy, vx, vy, r, M){
+  const h = dx*vy - dy*vx, r2 = r*r;
+  return 1.5*rsOf(M)*h*h/(r2*r2*r);
+}
+// Etiqueta al lanzar: con la energía E = v²/2 + φ(r) se sabe si lo lanzado vuelve (E < 0) o se escapa (E ≥ 0);
+// si la órbita prevista termina en el centro, cae. Con 1/r y 1/√r nada se escapa (φ crece sin tope). Como boundVel
+// limita la rapidez para que todo vuelva, al llegar al tope se avisa "impulso máximo".
+function launchVerdict(x, y, vx, vy, pts){
+  let ox = 0, oy = 0, M = 1;
+  if (mode === "nbody"){ const c = com(bodies); if (!c.M) return ""; ox = c.X; oy = c.Y; M = c.M + newMass; vx -= c.VX; vy -= c.VY; }
+  else { const [lx, ly] = pts[pts.length - 1]; if (Math.hypot(lx, ly) < sunR() + 0.03) return pw ? "cae al agujero negro" : "cae al Sol"; }
+  if (!pw && n <= 1) return "vuelve";
+  const E = (vx*vx + vy*vy)/2 + phi(Math.max(Math.hypot(x - ox, y - oy), RMIN), M);
+  if (E >= 0) return "se escapa";
+  return E > phi(R_BOUND, M) - 1e-3 ? "impulso máximo: vuelve desde muy lejos" : "vuelve";   // boundVel no deja escapar
+}
+function launchLabel(x, y, vx, vy, pts){
+  const t = launchVerdict(x, y, vx, vy, pts); if (!t) return;
+  ctx.font = "600 13px Inter, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const w = ctx.measureText(t).width + 18, X = Math.min(Wd - w/2 - 6, Math.max(w/2 + 6, drag.sx)), Y = drag.sy - 26;
+  ctx.fillStyle = "rgba(8,12,24,0.8)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X - w/2, Y - 12, w, 24, 12) : ctx.rect(X - w/2, Y - 12, w, 24); ctx.fill();
+  ctx.fillStyle = "#f2f5fa"; ctx.fillText(t, X, Y);
+}
 function traceRay(x, y, dx, dy){
   const d = Math.hypot(dx, dy) || 1; let vx = dx/d*C_LUZ, vy = dy/d*C_LUZ;
   const pts = [[x, y]], dsMax = 4/scale;                 // pasos de unos 4 px en pantalla
@@ -677,15 +712,15 @@ function traceRay(x, y, dx, dy){
     let ax = 0, ay = 0, dmin = Infinity;
     if (mode === "central"){
       const r = Math.hypot(x, y); if (r < sunR()){ hit = true; break; }
-      const a = invPow(r)/r; ax = -a*x; ay = -a*y; dmin = r;
+      const a = pw ? photonGR(x, y, vx, vy, r, 1) : invPow(r)/r; ax = -a*x; ay = -a*y; dmin = r;
     } else for (const b of bodies){
       const ddx = b.x - x, ddy = b.y - y, r = Math.hypot(ddx, ddy);
       if (r < Math.max(radius(shownMass(b)), 0.02) + rsOf(b.m)){ hit = true; break; }
-      const a = b.m*invPow(r, b.m)/r; ax += a*ddx; ay += a*ddy; dmin = Math.min(dmin, r);
+      const a = pw ? photonGR(ddx, ddy, vx, vy, r, b.m) : b.m*invPow(r, b.m)/r; ax += a*ddx; ay += a*ddy; dmin = Math.min(dmin, r);
     }
     if (hit) break;
     const ds = Math.min(dsMax, Math.max(0.001, 0.05*dmin)), h = ds/C_LUZ;
-    vx += 2*ax*h; vy += 2*ay*h;
+    const f = pw ? 1 : 2; vx += f*ax*h; vy += f*ay*h;   // con Newton se dobla; photonGR ya es la relatividad completa
     const v = Math.hypot(vx, vy); vx *= C_LUZ/v; vy *= C_LUZ/v;
     x += vx*h; y += vy*h; s += ds;
     if (k % 2 === 0) pts.push([x, y]);
@@ -866,7 +901,7 @@ function energyText(){
   let K = 0, U = 0;
   for (const b of bodies) K += b.m*(b.vx*b.vx + b.vy*b.vy)/2;
   for (let i = 0; i < bodies.length; i++) for (let j = i+1; j < bodies.length; j++){
-    const a = bodies[i], b = bodies[j], r = Math.max(Math.hypot(b.x-a.x, b.y-a.y), mergeOn ? RMIN : radius(a.m)+radius(b.m)+rsOf(a.m+b.m));
+    const a = bodies[i], b = bodies[j], r = Math.max(Math.hypot(b.x-a.x, b.y-a.y), mergeOn ? RMIN : rad(a)+rad(b)+rsOf(a.m+b.m));
     U += a.m*b.m*phi(r, a.m+b.m);
   }
   return `Energía total ${fmtS(K + U)}`;
@@ -1252,7 +1287,8 @@ function draw(time){
     const moving = Math.hypot(drag.ex-drag.sx, drag.ey-drag.sy) >= 8;
     const [cvx, cvy] = circularVel(x, y), [vx, vy] = moving ? dragVel(drag.comet) : drag.comet ? [cvx*0.45, cvy*0.45] : [cvx, cvy];
     ctx.strokeStyle = drag.comet ? "rgba(170,215,255,0.7)" : "rgba(255,255,255,0.6)"; ctx.setLineDash([2, 7]); ctx.lineWidth = 2;
-    path(predict(x, y, vx, vy, drag.comet)); ctx.stroke(); ctx.setLineDash([]);
+    const pts = predict(x, y, vx, vy, drag.comet); path(pts); ctx.stroke(); ctx.setLineDash([]);
+    launchLabel(x, y, vx, vy, pts);
     if (moving){
       ctx.strokeStyle = "#ffc94a"; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(drag.sx, drag.sy); ctx.lineTo(drag.ex, drag.ey); ctx.stroke();
@@ -1306,10 +1342,11 @@ function frame(time){
       if (sel && sel.dead) select(bodies.find(b => !b.dead) || null);
       bodies = bodies.filter(p => !p.dead);
     } else if (bodies.length){
-      let left = T;
+      let left = T; const t0 = performance.now();      // tope de 14 ms por cuadro: con 100 masas el tiempo corre más lento en vez de trabarse
       while (left > 1e-12){
         const [k, h] = substeps(left, tDynN(bodies)), n0 = bodies.length;
         for (let s = 0; s < k; s++){
+          if (performance.now() - t0 > 14){ left = 0; break; }
           stepN(bodies, h); left -= h;
           while (mergeN(bodies));
           bodies.forEach(pushTrail);

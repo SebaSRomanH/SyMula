@@ -7,7 +7,7 @@ const G = build([
   line(S, /const DT = [^;]+;/), line(S, /const ETA = [^;]+;/), line(S, /const radius = [^;]+;/),
   line(S, /const C_LUZ = [\s\S]*?const sunR = [^;]+;/), line(S, /const tDynC = [^;]+;/), line(S, /const phi = [^;]+;/),
   "const shownMass = b => b.m; function setPw(v){ pw = v; }",
-  fn(S, "accC"), fn(S, "stepC"), fn(S, "substeps"), fn(S, "traceRay")
+  fn(S, "accC"), fn(S, "stepC"), fn(S, "substeps"), fn(S, "photonGR"), fn(S, "traceRay")
 ], "DT, ETA, SUN_R, C_LUZ, accC, stepC, substeps, tDynC, traceRay, setPw, rsOf, vcirc, sunR, phi");
 
 // Avanza un planeta como el bucle del simulador: cuadros de T = 0,015 divididos con substeps.
@@ -57,6 +57,15 @@ module.exports = function(){
   // 5) Agujero negro (Paczyński–Wiita): a = 1/(r − rₛ)², rₛ = 2/c².
   G.setPw(true);
   try {
+    // Luz y agujero negro: cae si pasa a menos de b = (3√3/2)·rₛ ≈ 2,598 rₛ (relatividad general)
+    {
+      const rs = G.rsOf(1); let lo = 1.5*rs, hi = 5*rs;
+      for (let i = 0; i < 25; i++){ const m = (lo + hi)/2; if (G.traceRay(-3, m, 1, 0).hit) lo = m; else hi = m; }
+      check("Gravitación", "láser: la luz cae bajo b = 2,598 rₛ (agujero negro)", lo/rs, 1.5*Math.sqrt(3), 0.02, " rₛ");
+      const L = 40, b = 4, r = G.traceRay(-L, b, 1, 0), pts = r.pts, [x1, y1] = pts[pts.length-6], [x2, y2] = pts[pts.length-1];
+      const ang = -Math.atan2(y2 - y1, x2 - x1), q = 1/(G.C_LUZ*G.C_LUZ*b), want = 4*q*(L/Math.hypot(L, b)) + 15*Math.PI/4*q*q;
+      check("Gravitación", "láser con agujero negro: lejos se desvía igual (4 UA)", ang, want, 0.02, " rad");
+    }
     const rs = G.rsOf(1), eBH = p => (p.vx*p.vx + p.vy*p.vy)/2 + G.phi(Math.hypot(p.x, p.y));
     // Órbita excéntrica que parte del punto más lejano (r = 1): energía y giro del punto más cercano por vuelta.
     const p = {x:1, y:0, vx:0, vy:0.75*G.vcirc(1, 1)}, E0 = eBH(p), L = p.vy;
