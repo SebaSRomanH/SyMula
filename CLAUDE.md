@@ -77,6 +77,10 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   bucles de pares usan distancias al cuadrado o Math.sqrt en vez de Math.hypot: 4,4 veces más pasos por segundo con
   100 masas, mismo resultado. Prueba de N cuerpos en `pruebas/ncuerpos.js` (órbita de dos cuerpos, fusión, radio guardado). Al llegar a 100, `startCollapse()` hace caer todo al centro en 2,2 s, destella y abre `bigbang.html?desde=orbitas`
   (pedido de Rafita, el sobrino). Con más de 10 planetas las estelas se acortan (1500·10/n puntos, mínimo 150).
+  `gravitacion.html?sistema=semilla&galaxia=n` (llega desde una galaxia del Big Bang): `loadSystem` arma con `randomSystem(semilla)`
+  de 3 a 8 planetas con `keplerState(a, e, f, w)`: primero a 0,35-0,55 UA, último a 2,2-3,9 UA, el resto en escala logarítmica
+  (pasos de 0,8 a 1,2 veces el promedio), e ≤ 0,08: las órbitas no se cruzan y con el Sol fijo son estables. Ajusta el zoom
+  para que quepan. Prueba en `pruebas/gravitacion.js` (30 sistemas, 3 vueltas cada planeta).
 - `ondas-sonoras.html`: ondas de presión 2D por diferencias finitas en salas rectangular, circular,
   triangular, elíptica y romboide (paredes rígidas). Modos analíticos (rectángulo, Bessel en círculo,
   Lamé en triángulo) y medidos por FFT en elipse/romboide. Hasta 3 fuentes omni/cardioide/dipolo con
@@ -121,8 +125,18 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   Física: caja periódica comóvil, 64 × 64 partículas, partícula-malla con FFT (∇²φ = C·δ, C = 1), arrastre de Hubble
   dv/dt = a − H·v (H = 0,5), crecimiento lineal δ ∝ e^{s t} con s = (−H + √(H² + 4C))/2. Granitos de Zel'dovich con
   P(k) ∝ k^0·e^{−(k/16·2π)²} sin modos con k < 3·2π, corrimiento rms 0,15 celdas. "Granitos: no" deja la malla perfecta y no
-  se forma nada (la lección). Tiempos de etapa 3,4 / 4,4 / 5,2 medidos con la simulación. Sin ficha PDF todavía.
-  Física entre `// @fisica` y `// @fin-fisica`; prueba en `pruebas/bigbang.js` (6 comprobaciones).
+  se forma nada (la lección). Tiempos de etapa 3,4 / 4,4 / 5,2 medidos con la simulación.
+  Sonido con Web Audio (sin archivos, objeto `snd`): 1 estruendo (ruido con filtro que baja + grave de 72 a 28 Hz), 2 crepitar
+  de granitos, 3 zumbido que sube con el tiempo del universo, 4 campanitas pentatónicas cada 25 estrellas nuevas, 5 acorde
+  do mayor 7 que gira con paneo lento. Sin granitos: zumbido plano a la mitad y sin campanitas ni acorde. Parte con el primer
+  toque (si es en el espacio, repite la explosión); botón "Sonido" en la botonera, recordado en localStorage `symula-sonido`.
+  El dedo (pedido de Rafita): en la etapa 2 `paint()` pinta un granito (corrimiento de Zel'dovich que converge, A = 0,45 y
+  σ = 2,5 celdas), guardado en `strokes` y repetido en cada `reset()`; `lumpy()` dice si hay granitos de los que vienen o
+  pintados. En las etapas 3 a 5 el dedo es una masa, a = K·d/(|d|² + ε²) con K = 0,04 y ε = 1,5 celdas (`step(st, h, pull)`), y
+  mientras está puesto el tiempo sigue. `go()` solo vuelve a empezar al ir atrás o repetir. En la etapa 5 un toque corto sobre
+  una galaxia (`galaxyAt`) hace zoom y abre `gravitacion.html?sistema=…&galaxia=n` con semilla propia de esa galaxia. Ficha en
+  `docs/bigbang.pdf` (3 hojas).
+  Física entre `// @fisica` y `// @fin-fisica`; prueba en `pruebas/bigbang.js` (9 comprobaciones).
 - `imanes.html` (Imanes y electrones): imanes 2D (infinitos en z) como corrientes de borde K_z = M_x n_y − M_y n_x en trozos de 0,06; A_z = −Σ I ln r,
   B = Σ I(−Δy, Δx)/(r² + 0,004). Líneas = curvas de nivel de A_z (marching squares, ΔA por percentiles), brújulas y color
   log|B|. 9 configuraciones (barra, atraen, repelen, herradura, bobina, cable, Tierra, campo uniforme Bz y "Al azar":
@@ -156,5 +170,6 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   y imprimir con Edge sin ventana: `msedge --headless=new --no-pdf-header-footer --virtual-time-budget=15000
   --print-to-pdf=docs\<simulador>.pdf http://127.0.0.1:8765/docs/fuentes/<simulador>.html`.
 - Pruebas contra la teoría en `pruebas/` (`node pruebas/todas.js`; `--rapido` omite los fluidos, que tardan ~15 min).
-- Si cambia la física de un simulador, actualizar su ficha. Imprimirla con Edge en Windows: Chrome en Linux la deja en 4 hojas.
+- Si cambia la física de un simulador, actualizar su ficha. Imprimirla con Edge en Windows: Chrome en Linux deja la de
+  gravitación en 4 hojas (la del Big Bang sí cabe en 3 con Chrome).
 - Commits y pull requests: sin "Generated with Claude Code" ni link de sesión; los PR terminan con "Potenciado por Claude Code". En fórmulas, escribir `<` como `\lt` o `&lt;`.

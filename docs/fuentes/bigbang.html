@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Big Bang: fórmulas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"></script>
+<style>
+@page{size:A4;margin:14mm 15mm}
+body{font:10pt/1.45 Inter,sans-serif;color:#102A43;margin:0}
+header{border-bottom:3px solid #087481;padding-bottom:6px;margin-bottom:8px}
+h1{font-size:20pt;margin:0;color:#102A43;font-weight:800}
+.sub{color:#526779;font-size:9.5pt;margin:2px 0 0}
+h2{font-size:11.5pt;margin:10px 0 3px;color:#102A43;font-weight:800;break-after:avoid}
+h2::before{content:"";display:inline-block;width:8px;height:8px;background:#087481;border-radius:2px;margin-right:7px;vertical-align:1px}
+p{margin:3px 0 5px}
+ul{margin:3px 0 5px;padding-left:18px}
+.katex-display{margin:5px 0}
+.katex{font-size:1.05em}
+table{border-collapse:collapse;width:100%;font-size:9pt;margin:4px 0}
+td,th{border-bottom:1px solid #DCE5EB;padding:2px 6px;text-align:left}
+th{color:#526779;font-weight:700}
+.note{background:#F1F5F8;border-left:3px solid #087481;padding:4px 9px;font-size:9pt;margin:6px 0}
+.cols{columns:2;column-gap:18px}
+section{break-inside:avoid}
+
+/* @portada */
+.cover{height:268mm;display:flex;flex-direction:column;break-after:page;font-size:12.5pt;line-height:1.5}
+.cover .kick{font-size:10pt;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#087481;margin:0}
+.cover h1{font-size:30pt;line-height:1.1;margin:4px 0 10px;color:#102A43}
+.cover .art{display:block;width:100%;height:58mm;margin:4px 0 10px}
+.cover p{margin:0 0 7px}
+.cover .math{background:#EEF6F7;border-radius:12px;padding:8px 12px;margin:6px 0 8px}
+.cover .reto{border:2px dashed #D9A15B;border-radius:12px;padding:8px 12px;margin:6px 0}
+.cover .try{margin-top:auto;font-size:10.5pt;color:#526779}
+.cover .ans{font-size:8.5pt;color:#8a93ad;transform:rotate(180deg);text-align:right;margin-top:6px}
+.code{font:8pt/1.35 Consolas,"Courier New",monospace;background:#F1F5F8;border:1px solid #DCE5EB;border-radius:6px;padding:6px 8px;margin:4px 0 6px;white-space:pre-wrap}
+.how{break-inside:auto}
+/* @fin-portada */
+</style>
+</head>
+<body>
+<!-- @portada -->
+<section class="cover">
+<p class="kick">SyMula · Gravitación</p>
+<h1>¿Cómo nacieron las galaxias?</h1>
+<svg class="art" viewBox="0 0 400 150">
+  <circle cx="40" cy="75" r="22" fill="#F6C36B"/><circle cx="40" cy="75" r="10" fill="#FFF4D6"/>
+  <text x="14" y="125" font-size="11" fill="#526779">Big Bang</text>
+  <g fill="#B4532A">
+    <circle cx="120" cy="60" r="2"/><circle cx="128" cy="80" r="2"/><circle cx="140" cy="68" r="2"/><circle cx="133" cy="95" r="2"/><circle cx="150" cy="85" r="2"/><circle cx="118" cy="100" r="2"/>
+  </g><text x="105" y="125" font-size="11" fill="#526779">granitos</text>
+  <g fill="#1F6FB2"><circle cx="215" cy="70" r="3"/><circle cx="222" cy="76" r="3"/><circle cx="212" cy="80" r="2.5"/><circle cx="228" cy="68" r="2"/><circle cx="205" cy="90" r="1.5"/><circle cx="240" cy="92" r="1.5"/></g>
+  <path d="M196 98 L215 75 L245 60" fill="none" stroke="#1F6FB2" stroke-width="1" stroke-dasharray="2 3"/>
+  <text x="188" y="125" font-size="11" fill="#526779">se juntan</text>
+  <g transform="translate(330 75)"><ellipse rx="34" ry="14" fill="#EEF6F7"/><path d="M0 0 C14 -10 26 -4 30 6 M0 0 C-14 10 -26 4 -30 -6" fill="none" stroke="#087481" stroke-width="2.4"/><circle r="5" fill="#F6C36B"/></g>
+  <text x="305" y="125" font-size="11" fill="#526779">galaxia</text>
+  <path d="M70 75h25M165 75h25M260 75h25" stroke="#8a93ad" stroke-width="1.5" marker-end="url(#f)"/>
+  <defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5 0 10z" fill="#8a93ad"/></marker></defs>
+</svg>
+<p>Hace unos 13 800 millones de años todo lo que existe estaba apretado en un punto pequeñísimo y muy caliente. De pronto empezó a estirarse: es el <b>Big Bang</b>.</p>
+<p>Al estirarse, la materia no quedó perfectamente pareja: quedaron <b>granitos</b>, lugares con un poquito más de materia. La gravedad atrae más donde hay más, así que esos granitos fueron juntando gas. Del gas apretado nacieron las <b>estrellas</b>, y muchas estrellas juntas, girando, forman las <b>galaxias</b>. Sin granitos no habría nada: ni estrellas, ni planetas, ni nosotros.</p>
+<div class="math"><b>Un poco de matemática.</b> Si un granito tiene apenas un 1 % más de materia y la gravedad lo hace crecer al doble cada cierto tiempo, después de 7 dobleces ya tiene más del doble de materia que su alrededor: 1 % × 2 × 2 × 2 × 2 × 2 × 2 × 2 = 128 %.</div>
+<div class="reto"><b>Desafío.</b> Nuestra galaxia, la Vía Láctea, tiene unos 100 000 millones de estrellas. Si contaras una estrella por segundo, ¿cuántos años tardarías? (Un año tiene unos 32 millones de segundos.)</div>
+<p class="ans">Respuesta: unos 3 000 años (100 000 millones ÷ 32 millones ≈ 3 100).</p>
+<p class="try"><b>Pruébalo:</b> apaga los granitos y pinta los tuyos con el dedo. Avanza hasta las galaxias y toca una para entrar a uno de sus sistemas planetarios.</p>
+</section>
+<!-- @fin-portada -->
+<header>
+<h1>Big Bang</h1>
+<p class="sub">SyMula · Fórmulas con las que se calcula el simulador (bigbang.html)</p>
+</header>
+
+<section>
+<h2>Un universo de juguete</h2>
+<p>Una caja cuadrada de lado 1 que se repite en los bordes (como en un videojuego), medida en coordenadas que se estiran con el universo (<i>comóviles</i>). Tiene $64\times64$ partículas de materia y una malla de $64\times64$ celdas. Es 2D: sirve para ver las ideas, no para medir el universo real.</p>
+</section>
+
+<section>
+<h2>Gravedad por malla (partícula-malla con FFT)</h2>
+<p>Cada partícula reparte su masa en las 4 celdas más cercanas (CIC) y se mide el contraste $\delta=\rho/\bar\rho-1$. La gravedad se resuelve con la transformada rápida de Fourier:</p>
+$$\nabla^2\varphi=C\,\delta\quad\Rightarrow\quad \varphi_{\vec k}=-\frac{C\,\delta_{\vec k}}{k^2},\qquad \vec a=-\nabla\varphi,\qquad C=1.$$
+<p>La expansión frena todo lo que se mueve (arrastre de Hubble), con paso de salto de rana:</p>
+$$\frac{d\vec v}{dt}=\vec a-H\,\vec v,\qquad \frac{d\vec x}{dt}=\vec v,\qquad H=0{,}5.$$
+</section>
+
+<section>
+<h2>Los granitos crecen</h2>
+<p>Mientras $\delta$ es chico crece en forma exponencial: $\ddot\delta+H\dot\delta=C\,\delta$ da $\delta\propto e^{st}$ con</p>
+$$s=\frac{-H+\sqrt{H^2+4C}}{2}\approx0{,}78.$$
+<p>Los granitos iniciales son un campo gaussiano al azar con espectro $P(k)\propto e^{-(k/k_c)^2}$, sin las ondas más largas ($k<3\cdot2\pi$). Las partículas se corren según Zel'dovich, $\vec\psi_{\vec k}=i\vec k\,\delta_{\vec k}/k^2$ (así $\nabla\!\cdot\vec\psi=-\delta$), con corrimiento típico de 0,15 celdas, y parten con $\vec v=s\,\vec\psi$, el modo que crece. Sin granitos la malla queda perfecta, $\delta=0$ en todas partes y nada se forma nunca.</p>
+</section>
+
+<section>
+<h2>El dedo</h2>
+<p><b>Etapa 2, granito pintado:</b> un corrimiento que converge hacia el dedo, $\vec\psi=-A\,\dfrac{\vec d}{\sigma}\,e^{-|\vec d|^2/2\sigma^2}$, con $A=0{,}45$ y $\sigma=2{,}5$ celdas. Su divergencia es negativa en el centro: ahí queda más materia. Se guarda y se repite cada vez que el universo vuelve a empezar.</p>
+<p><b>Etapas 3 a 5, el dedo como masa:</b> en 2D la gravedad de un punto cae como $1/r$: $\ \vec a=K\,\dfrac{\vec d}{|\vec d|^2+\varepsilon^2}$, con $K=0{,}04$ y $\varepsilon=1{,}5$ celdas. Mientras el dedo está puesto, el tiempo del universo sigue avanzando.</p>
+</section>
+
+<section>
+<h2>Estrellas y galaxias</h2>
+<p>La densidad se suaviza dos veces con un promedio de $3\times3$ celdas. Donde pasa de 3,5 veces la media se encienden estrellas; los picos de más de 7 veces la media, mayores que sus vecinos en $5\times5$ celdas, son galaxias (hasta 14), dibujadas como espirales de tamaño $\propto\sqrt{\rho}$. Al tocar una, se abre en el simulador de órbitas un sistema de 3 a 8 planetas en elipses que no se cruzan, con una semilla propia de esa galaxia.</p>
+</section>
+
+<!-- @html -->
+<section class="how">
+<h2>Cómo está hecho el archivo HTML</h2>
+<ul>
+<li>Es <b>un solo archivo</b> con HTML, CSS y JavaScript, sin librerías. La física va entre las marcas <code>@fisica</code> y <code>@fin-fisica</code>, para probarla sin navegador.</li>
+<li><b>La física:</b> <code>initial()</code> arma los granitos, <code>deposit()</code> reparte la masa, <code>fft2()</code> y <code>field()</code> resuelven la gravedad y <code>step()</code> avanza un paso; <code>paint()</code> es el granito del dedo.</li>
+<li><b>El dibujo:</b> <code>draw()</code> pinta cada etapa en un <code>&lt;canvas&gt;</code>: la bola que se enfría, el mapa rojo/azul de los granitos, el gas, las estrellas y las espirales de <code>findGalaxies()</code>.</li>
+<li><b>El sonido:</b> el objeto <code>snd</code> lo genera con Web Audio, sin archivos: estruendo, crepitar, zumbido que sube, campanitas y un acorde que gira.</li>
+</ul>
+<div class="code">for (let j = 0; j &lt; G; j++) for (let i = 0; i &lt; G; i++){
+  const c = j*G + i, kx = kOf(i), ky = kOf(j), k2 = kx*kx + ky*ky;
+  const pr = -C*W.re[c]/k2, pi = -C*W.im[c]/k2;   // φ_k = −C δ_k / k²
+  W.re[c] = kx*pi; W.im[c] = -kx*pr;              // −i kx φ_k: aceleración en x
+}</div>
+</section>
+<!-- @fin-html -->
+<p class="note">Comprobado en <code>pruebas/bigbang.js</code>: la fuerza de una onda de densidad, la masa total, que sin granitos no se forma nada, el crecimiento $e^{st}$ (con un 2 % de efecto de la malla), que se forman grumos, y que el dedo deja más materia y atrae el gas.</p>
+</body>
+</html>

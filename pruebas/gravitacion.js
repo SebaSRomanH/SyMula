@@ -7,8 +7,8 @@ const G = build([
   line(S, /const DT = [^;]+;/), line(S, /const ETA = [^;]+;/), line(S, /const radius = [^;]+;/),
   line(S, /const C_LUZ = [\s\S]*?const sunR = [^;]+;/), line(S, /const tDynC = [^;]+;/), line(S, /const phi = [^;]+;/),
   "const shownMass = b => b.m; function setPw(v){ pw = v; }",
-  fn(S, "accC"), fn(S, "stepC"), fn(S, "substeps"), fn(S, "photonGR"), fn(S, "traceRay")
-], "DT, ETA, SUN_R, C_LUZ, accC, stepC, substeps, tDynC, traceRay, setPw, rsOf, vcirc, sunR, phi");
+  fn(S, "accC"), fn(S, "stepC"), fn(S, "substeps"), fn(S, "photonGR"), fn(S, "traceRay"), fn(S, "randomSystem"), fn(S, "keplerState")
+], "DT, ETA, SUN_R, C_LUZ, accC, stepC, substeps, tDynC, traceRay, setPw, rsOf, vcirc, sunR, phi, randomSystem, keplerState");
 
 // Avanza un planeta como el bucle del simulador: cuadros de T = 0,015 divididos con substeps.
 function orbit(p, frames, onStep){
@@ -92,5 +92,27 @@ module.exports = function(){
     check("Agujero negro", "a 4,5 rₛ con 1 % menos de rapidez sigue en órbita (0 = no cae)", fall(4.5*rs), 0, 0);
     check("Agujero negro", "a 2,6 rₛ con 1 % menos de rapidez cae (1 = cae)", fall(2.6*rs), 1, 0);
   } finally { G.setPw(false); }
+  // 6) Sistemas de las galaxias del Big Bang: 30 semillas, cada planeta 3 vueltas. Energía −1/(2a), nunca toca el Sol,
+  //    no se aleja más de 4,6 UA, las órbitas vecinas no se cruzan y gira en el sentido de los planetas creados al tocar.
+  {
+    let eMax = 0, rMin = Infinity, rMax = 0, wrong = 0, nP = 0, kMin = 99, kMax = 0, cross = 0;
+    for (let sd = 1; sd <= 30; sd++){
+      const ps = G.randomSystem(sd*7919); kMin = Math.min(kMin, ps.length); kMax = Math.max(kMax, ps.length);
+      for (let i = 1; i < ps.length; i++) if (ps[i].a*(1 - ps[i].e) <= ps[i-1].a*(1 + ps[i-1].e)) cross++;
+      for (const q of ps){
+        const [x, y, vx, vy] = G.keplerState(q.a, q.e, q.f, q.w), p = {x, y, vx, vy}; nP++;
+        eMax = Math.max(eMax, Math.abs(energy(p) + 1/(2*q.a))*2*q.a);
+        if (x*vy - y*vx >= 0) wrong++;
+        const T = 2*Math.PI*Math.pow(q.a, 1.5);
+        orbit(p, Math.ceil(3*T/0.015), r => { const d = Math.hypot(r.x, r.y); rMin = Math.min(rMin, d); rMax = Math.max(rMax, d); });
+      }
+    }
+    console.log(`      ${nP} planetas en 30 sistemas (${kMin} a ${kMax} por sistema): r entre ${rMin.toFixed(2)} y ${rMax.toFixed(2)} UA`);
+    check("Sistemas", "energía inicial de cada planeta = −1/(2a) (peor caso relativo)", 1 + eMax, 1, 1e-9);
+    check("Sistemas", "ningún planeta se acerca a menos de 0,3 UA del Sol", Math.max(rMin, 0.3), rMin, 1e-12, " UA");
+    check("Sistemas", "ningún planeta se aleja más de 4,6 UA", Math.min(rMax, 4.6), rMax, 1e-12, " UA");
+    check("Sistemas", "las órbitas vecinas no se cruzan (perihelio > afelio del anterior)", cross, 0, 0);
+    check("Sistemas", "todos giran en el sentido de los planetas creados al tocar", wrong, 0, 0);
+  }
 };
 if (require.main === module){ module.exports(); require("./util").summary(); }

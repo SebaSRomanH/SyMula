@@ -146,6 +146,7 @@ a.tile{text-decoration:none}
   <div class="row">
     <button class="tile" type="button" id="seeds" aria-pressed="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="7" r="1.6"/><circle cx="13" cy="5" r="1.1"/><circle cx="18" cy="9" r="1.8"/><circle cx="9" cy="13" r="2"/><circle cx="16" cy="16" r="1.3"/><circle cx="6" cy="19" r="1.2"/><circle cx="12" cy="19.5" r=".9"/></svg><span id="seedsLbl">Granitos: sí</span></button>
     <button class="tile" type="button" id="newU"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>Otro universo</button>
+    <button class="tile" type="button" id="snd" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><span id="sndLbl">Sonido: sí</span></button>
     <button class="tile" type="button" id="more" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Más</button>
   </div>
 </nav>
@@ -252,8 +253,25 @@ function accel(st, out){                              // aceleración de cada pa
   }
 }
 const ACC = {ax:new Float64Array(NP), ay:new Float64Array(NP)};
-function step(st, h){                                 // patada-deriva con arrastre de Hubble
+// Granito pintado con el dedo: corrimiento de Zel'dovich que converge hacia (cx, cy), ψ = −A·(d/σ)·e^{−|d|²/2σ²},
+// con d medido en la caja periódica. Su divergencia es negativa en el centro, así que ahí queda más materia
+// (δ = −∇·ψ > 0). Parte con la velocidad del modo que crece, v = s·ψ, como los granitos de siempre.
+function paint(st, cx, cy, A = 0.45/G, sg = 2.5/G){
+  for (let p = 0; p < NP; p++){
+    let dx = st.px[p] - cx, dy = st.py[p] - cy; dx -= Math.round(dx); dy -= Math.round(dy);
+    const w = Math.exp(-(dx*dx + dy*dy)/(2*sg*sg)); if (w < 1e-4) continue;
+    const sx = -A*dx/sg*w, sy = -A*dy/sg*w;
+    st.px[p] = wrap(st.px[p] + sx); st.py[p] = wrap(st.py[p] + sy); st.vx[p] += GROW*sx; st.vy[p] += GROW*sy;
+  }
+}
+// El dedo como masa (etapas 3 a 5): en 2D la gravedad de un punto cae como 1/r, a = K·d/(|d|² + ε²) hacia el dedo.
+const PULL_K = 0.04, PULL_EPS = 1.5/G;
+function step(st, h, pull = null){                    // patada-deriva con arrastre de Hubble
   accel(st, ACC);
+  if (pull) for (let p = 0; p < NP; p++){
+    let dx = pull.x - st.px[p], dy = pull.y - st.py[p]; dx -= Math.round(dx); dy -= Math.round(dy);
+    const k = PULL_K/(dx*dx + dy*dy + PULL_EPS*PULL_EPS); ACC.ax[p] += k*dx; ACC.ay[p] += k*dy;
+  }
   const dr = 1 - H*h;
   for (let p = 0; p < NP; p++){
     st.vx[p] = st.vx[p]*dr + ACC.ax[p]*h; st.vy[p] = st.vy[p]*dr + ACC.ay[p]*h;
@@ -277,24 +295,29 @@ const STAGES = [
   {t:"1. La gran explosión", w:"hace 13 800 millones de años", sim:0,
    p:"Todo lo que existe estaba apretado en un punto pequeñísimo y muy caliente. De pronto empezó a estirarse: es el Big Bang."},
   {t:"2. Granitos cuánticos", w:"una fracción de segundo después", sim:0,
-   p:"Al estirarse, la materia no quedó pareja. Quedaron granitos: aquí un poquito más, allá un poquito menos. Son temblores cuánticos que se agrandaron.",
-   p0:"Sin granitos: la materia quedó perfectamente pareja, igual en todas partes."},
+   p:"Al estirarse, la materia no quedó pareja: quedaron granitos, temblores cuánticos que se agrandaron. Pasa el dedo para poner más granitos.",
+   p0:"Sin granitos la materia quedó perfectamente pareja. Pasa el dedo para poner granitos tú."},
   {t:"3. La gravedad junta", w:"unos 100 millones de años", sim:3.4,
-   p:"Donde había un granito con más materia, la gravedad atrae un poco más. Así el gas se junta en hilos y grumos, como una telaraña.",
-   p0:"Sin granitos, la gravedad tira igual hacia todos lados y nada se junta. Vuelve atrás y activa los granitos."},
+   p:"Donde hay un granito con más materia, la gravedad atrae más y el gas se junta en hilos, como una telaraña. Mantén el dedo: también atrae.",
+   p0:"Sin granitos la gravedad tira igual hacia todos lados y nada se junta. Mantén el dedo: es una masa que atrae."},
   {t:"4. Se encienden las estrellas", w:"unos 200 millones de años", sim:4.4,
-   p:"En los grumos el gas se aprieta tanto que se calienta y se enciende: nacen las primeras estrellas.",
+   p:"En los grumos el gas se aprieta tanto que se calienta y se enciende: nacen las primeras estrellas. Mantén el dedo para juntar más gas.",
    p0:"Sin grumos, el gas nunca se aprieta lo suficiente: no nace ninguna estrella."},
   {t:"5. Nacen las galaxias", w:"unos 1 000 millones de años", sim:5.2,
-   p:"Los grumos más grandes juntan millones de estrellas que giran como un remolino: son las galaxias. Nuestra Vía Láctea es una de ellas.",
-   p0:"Un universo sin granitos queda vacío para siempre: sin estrellas, sin galaxias y sin nosotros."},
+   p:"Los grumos más grandes juntan millones de estrellas que giran: son las galaxias, como nuestra Vía Láctea. Toca una para entrar a uno de sus sistemas.",
+   p0:"Sin granitos el universo queda vacío: sin estrellas ni galaxias. Mantén el dedo para juntar gas y crear una."},
 ];
 const AMP = 0.15;                                     // granitos: corrimiento rms de 0,15 celdas
 const JX = new Float32Array(NP).map(() => Math.random() - 0.5), JY = new Float32Array(NP).map(() => Math.random() - 0.5);   // solo para dibujar la explosión sin que se vea la malla
 let stage = 0, seeds = true, seed = (Math.random()*1e9) | 0, st = null, st0 = null, tStage = performance.now(), last = 0;
 const rho = new Float64Array(NP), rhoS = new Float64Array(NP), tmp = new Float64Array(NP), dens = new Float32Array(NP);
-let galaxies = [], galT = 0;
-function reset(){ st = initial(seed, seeds ? AMP : 0); st0 = {px:st.px.slice(), py:st.py.slice()}; mapCMB(); galaxies = []; }
+let galaxies = [], galT = 0, starCount = 0;
+let strokes = [];                                     // granitos pintados con el dedo: se repiten al volver a empezar
+const lumpy = () => seeds || strokes.length > 0;       // ¿hay algún granito? (de los que vienen o pintados)
+function reset(){
+  st = initial(seed, seeds ? AMP : 0); for (const [x, y] of strokes) paint(st, x, y);
+  st0 = {px:st.px.slice(), py:st.py.slice()}; mapCMB(); galaxies = [];
+}
 function blur(a, out){                               // promedio de 3 × 3 celdas, periódico
   for (let j = 0; j < G; j++) for (let i = 0; i < G; i++){
     let s = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) s += a[((j + dj + G) % G)*G + (i + di + G) % G];
@@ -309,22 +332,23 @@ function mapCMB(){
   let mx = 1e-9; for (let c = 0; c < NP; c++) mx = Math.max(mx, Math.abs(rhoS[c] - 1));
   const img = cmb.getContext("2d").createImageData(G, G);
   for (let c = 0; c < NP; c++){
-    const v = seeds ? (rhoS[c] - 1)/mx : 0, k = c*4;
+    const v = lumpy() ? (rhoS[c] - 1)/mx : 0, k = c*4;
     img.data[k] = 70 + 150*Math.max(0, v); img.data[k+1] = 60 + 40*(1 - Math.abs(v)); img.data[k+2] = 80 + 150*Math.max(0, -v); img.data[k+3] = 255;
   }
   cmb.getContext("2d").putImageData(img, 0, 0);
 }
 function go(k){
+  const prev = stage;
   stage = Math.max(0, Math.min(STAGES.length - 1, k)); tStage = performance.now();
-  if (stage <= 1 || st.t > STAGES[stage].sim + 0.01){        // atrás o repetir: el universo vuelve a empezar
+  if (stage <= 1 || stage <= prev){                            // atrás o repetir: el universo vuelve a empezar
     reset();
     if (stage >= 3){ const g = STAGES[stage - 1].sim + 0.6; while (st.t < g) step(st, 0.025); }   // salta hasta la etapa anterior
   }
-  ui();
+  ui(); snd.stage(stage);
 }
 function ui(){
   const S = STAGES[stage];
-  $("capT").textContent = S.t; $("capW").textContent = S.w; $("capP").textContent = !seeds && S.p0 ? S.p0 : S.p;
+  $("capT").textContent = S.t; $("capW").textContent = S.w; $("capP").textContent = !lumpy() && S.p0 ? S.p0 : S.p;
   $("prev").disabled = stage === 0; $("nextLbl").textContent = stage === STAGES.length - 1 ? "Otra vez" : "Siguiente";
   $("dots").innerHTML = STAGES.map((_, i) => `<i class="${i === stage ? "on" : i < stage ? "done" : ""}"></i>`).join("");
   $("dots").setAttribute("aria-label", `Etapa ${stage + 1} de ${STAGES.length}`);
@@ -333,12 +357,160 @@ function ui(){
 $("prev").addEventListener("click", () => go(stage - 1));
 $("next").addEventListener("click", () => go(stage === STAGES.length - 1 ? 0 : stage + 1));
 $("again").addEventListener("click", () => go(stage));
-$("seeds").addEventListener("click", () => { seeds = !seeds; reset(); if (stage > 1) stage = 1; tStage = performance.now(); ui();
+$("seeds").addEventListener("click", () => { seeds = !seeds; reset(); if (stage > 1) stage = 1; tStage = performance.now(); ui(); snd.stage(stage, false);
   toast(seeds ? "Con granitos: la materia queda un poco dispareja." : "Sin granitos: la materia queda perfectamente pareja."); });
-$("newU").addEventListener("click", () => { seed = (Math.random()*1e9) | 0; go(0); });
+$("newU").addEventListener("click", () => { seed = (Math.random()*1e9) | 0; strokes = []; go(0); });
 $("more").addEventListener("click", () => { const o = $("sheet").hidden; $("sheet").hidden = !o; $("more").setAttribute("aria-pressed", o); });
 
+// ---------- Sonido (Web Audio, sin archivos) ----------
+// Una capa por etapa: 1 estruendo que se apaga, 2 crepitar de granitos, 3 zumbido que sube a medida que la gravedad
+// junta el gas, 4 campanitas cuando se encienden estrellas, 5 acorde lento que gira de izquierda a derecha.
+// Sin granitos el zumbido queda plano y no hay campanitas ni acorde: el silencio también cuenta la lección.
+// Los navegadores no dejan sonar sin un toque: el audio parte con el primer toque. Se recuerda en "symula-sonido".
+const snd = (() => {
+  let ac = null, master = null, noise = null, cur = -1, on = true, lastStars = 0, lastChime = 0;
+  const L = {};
+  try { on = localStorage.getItem("symula-sonido") !== "off"; } catch(e){}
+  const VOL = 0.55;
+  function init(){
+    if (ac) return;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ac = new AC();
+    const comp = ac.createDynamicsCompressor(); master = ac.createGain(); master.gain.value = on ? VOL : 0;
+    master.connect(comp); comp.connect(ac.destination);
+    noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
+  }
+  function out(pan){ if (!ac.createStereoPanner) return master; const p = ac.createStereoPanner(); p.pan.value = pan; p.connect(master); return p; }
+  function env(g, t, peak, attack, release){ g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + attack + release); }
+  function boom(){                                     // estruendo: ruido que se oscurece más un grave que baja
+    const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noise; s.loop = true; f.type = "lowpass";
+    f.frequency.setValueAtTime(1500, t); f.frequency.exponentialRampToValueAtTime(60, t + 3.2);
+    env(g, t, 0.9, 0.03, 3.7); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + 4);
+    const o = ac.createOscillator(), g2 = ac.createGain();
+    o.frequency.setValueAtTime(72, t); o.frequency.exponentialRampToValueAtTime(28, t + 3);
+    env(g2, t, 0.7, 0.02, 3.4); o.connect(g2); g2.connect(master); o.start(t); o.stop(t + 3.6);
+  }
+  function grain(pan, vol, f){                         // un granito: chasquido muy corto de ruido filtrado
+    const t = ac.currentTime + Math.random()*0.03, s = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noise; bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = 1.2;
+    env(g, t, vol, 0.002, 0.05); s.connect(bp); bp.connect(g); g.connect(out(pan)); s.start(t, Math.random()*0.9); s.stop(t + 0.06);
+  }
+  const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];   // pentatónica de do: siempre suena bien
+  function chime(pan){                                 // campanita: fundamental más un parcial inarmónico (×2,76)
+    const t = ac.currentTime, f = PENTA[Math.random()*PENTA.length | 0], dst = out(pan);
+    for (const [k, a] of [[1, 0.16], [2.76, 0.05]]){
+      const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f*k;
+      env(g, t, a, 0.01, 1.6/k); o.connect(g); g.connect(dst); o.start(t); o.stop(t + 1.8);
+    }
+  }
+  function drone(){                                    // dos sierras apenas desafinadas tras un filtro grave
+    const g = ac.createGain(), f = ac.createBiquadFilter(); g.gain.value = 0; f.type = "lowpass"; f.frequency.value = 250;
+    const os = [0, 8].map(c => { const o = ac.createOscillator(); o.type = "sawtooth"; o.frequency.value = 45; o.detune.value = c; o.connect(f); o.start(); return o; });
+    f.connect(g); g.connect(master); return {g, f, os};
+  }
+  function pad(){                                      // acorde do mayor 7 que gira con un paneo lento (LFO de 0,07 Hz)
+    const g = ac.createGain(); g.gain.value = 0;
+    const p = ac.createStereoPanner ? ac.createStereoPanner() : null, dst = p || g;
+    if (p){ p.connect(g); const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 0.8; lfo.connect(lg); lg.connect(p.pan); lfo.start(); }
+    for (const f0 of [130.81, 196, 246.94, 329.63]){
+      const o = ac.createOscillator(), og = ac.createGain(); o.type = "triangle"; o.frequency.value = f0; og.gain.value = 0.11; o.connect(og); og.connect(dst); o.start();
+    }
+    g.connect(master); return {g};
+  }
+  function fade(l, v, secs){ const t = ac.currentTime; l.g.gain.cancelScheduledValues(t); l.g.gain.setValueAtTime(l.g.gain.value, t); l.g.gain.linearRampToValueAtTime(v, t + secs); }
+  function layers(){
+    if (!L.drone) L.drone = drone(); if (!L.pad) L.pad = pad();
+    fade(L.drone, (cur === 2 ? 0.22 : cur === 3 ? 0.1 : 0)*(lumpy() ? 1 : 0.5), 1.2);   // sin granitos, un zumbido plano y bajo
+    fade(L.pad, cur === 4 ? 0.9 : 0, 2.5);
+  }
+  return {
+    get on(){ return on; },
+    wake(){ init(); if (ac && on && ac.state === "suspended") ac.resume(); },
+    toggle(){
+      on = !on; try { localStorage.setItem("symula-sonido", on ? "on" : "off"); } catch(e){}
+      init(); if (!ac) return on;
+      master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(on ? VOL : 0, ac.currentTime, 0.05);
+      if (on) ac.resume(); return on;
+    },
+    stage(k, bang = true){ if (!ac) return; cur = k; lastStars = 0; if (k === 0 && bang && on) boom(); layers(); },
+    pause(p){ if (!ac) return; if (p) ac.suspend(); else if (on) ac.resume(); },
+    frame(grow, stars){
+      if (!ac || !on || ac.state !== "running") return;
+      if (cur === 1 && Math.random() < (lumpy() ? 0.5 : 0.12)) grain(Math.random()*1.6 - 0.8, lumpy() ? 0.6 : 0.25, 1500 + Math.random()*4500);
+      if (L.drone && cur >= 2){
+        const t = ac.currentTime, f = 45 + (lumpy() ? 75*grow : 0);
+        for (const o of L.drone.os) o.frequency.setTargetAtTime(f, t, 0.3);
+        L.drone.f.frequency.setTargetAtTime(200 + (lumpy() ? 1200*grow : 0), t, 0.3);
+      }
+      if (cur === 3 && stars > lastStars + 25 && ac.currentTime - lastChime > 0.12){ chime(Math.random()*1.4 - 0.7); lastChime = ac.currentTime; lastStars += 25; }
+    },
+  };
+})();
+function setSndUI(){ $("snd").setAttribute("aria-pressed", snd.on); $("sndLbl").textContent = snd.on ? "Sonido: sí" : "Sonido: no"; }
+$("snd").addEventListener("click", () => { snd.wake(); snd.toggle(); snd.stage(stage, false); setSndUI(); });
+let woke = false;
+addEventListener("pointerdown", e => {               // primer toque: enciende el audio; si fue en el espacio, repite la explosión
+  if (woke) return; woke = true; snd.wake();
+  if (stage === 0 && !e.target.closest("button, a")){ tStage = performance.now(); snd.stage(0); } else snd.stage(stage, false);
+}, true);
+addEventListener("keydown", () => { if (!woke){ woke = true; snd.wake(); snd.stage(stage, false); } }, true);
+document.addEventListener("visibilitychange", () => snd.pause(document.hidden));
+setSndUI();
+
 // ---------- Dibujo ----------
+// ---------- El dedo ----------
+// Etapa 2: pasar el dedo pinta granitos (se guardan en strokes). Etapas 3 a 5: mantenerlo es una masa que atrae el
+// gas. Etapa 5: un toque corto sobre una galaxia hace zoom y abre uno de sus sistemas en el simulador de órbitas.
+const view = {ox:0, oy:0, L:1};
+let finger = null, enter = null, hinted = false;
+const fingerBox = () => [wrap((finger.X - view.ox)/view.L), wrap((finger.Y - view.oy)/view.L)].reduce((o, v, i) => (o[i ? "y" : "x"] = v, o), {});
+function fingerAt(e){ const r = cv.getBoundingClientRect(); finger.X = e.clientX - r.left; finger.Y = e.clientY - r.top; }
+function fingerAct(){
+  if (stage !== 1 || Math.hypot(finger.X - finger.lx, finger.Y - finger.ly) < 10) return;
+  finger.lx = finger.X; finger.ly = finger.Y;
+  const b = fingerBox(); strokes.push([b.x, b.y]); paint(st, b.x, b.y);
+  st0 = {px:st.px.slice(), py:st.py.slice()}; mapCMB(); ui();
+}
+cv.addEventListener("pointerdown", e => {
+  if (enter || stage === 0) return;
+  cv.setPointerCapture(e.pointerId); finger = {x0:0, y0:0, lx:-1e9, ly:-1e9, t0:performance.now()}; fingerAt(e); finger.x0 = finger.X; finger.y0 = finger.Y;
+  if (!hinted && stage >= 2){ hinted = true; toast("Tu dedo es una masa: atrae el gas mientras lo mantienes."); }
+  fingerAct();
+});
+cv.addEventListener("pointermove", e => { if (finger){ fingerAt(e); fingerAct(); } });
+function fingerUp(){
+  if (!finger) return; const f = finger; finger = null;
+  if (stage === 4 && Math.hypot(f.X - f.x0, f.Y - f.y0) < 12 && performance.now() - f.t0 < 450){ const g = galaxyAt(f.X, f.Y); if (g) enterGalaxy(g); }
+}
+cv.addEventListener("pointerup", fingerUp); cv.addEventListener("pointercancel", fingerUp);
+function galaxyAt(X, Y){                              // la galaxia más cercana al toque, si está dentro de su remolino
+  let best = null, bd = Infinity;
+  galaxies.forEach((g, i) => { const R = Math.min(90, 16 + 7*Math.sqrt(g.m))*view.L/700;
+    for (const sx of [0, -1, 1]) for (const sy of [0, -1, 1]){ const x = view.ox + (g.x + sx)*view.L, y = view.oy + (g.y + sy)*view.L, d = Math.hypot(X - x, Y - y);
+      if (d < R + 14 && d < bd){ bd = d; best = {i, x, y}; } } });
+  return best;
+}
+function enterGalaxy(g){                              // cada galaxia de cada universo tiene su propio sistema (semilla fija)
+  enter = {x:g.x, y:g.y, t0:performance.now(), n:g.i + 1, seed:(seed ^ Math.imul(g.i + 1, 2654435761)) >>> 0};
+  toast(`Entrando a la galaxia ${g.i + 1}…`, 1500); snd.stage(-1, false);
+}
+function drawFinger(L){
+  if (!finger || enter) return;
+  ctx.save();
+  if (stage === 1){                                   // pincel de granitos: del tamaño del granito que pinta
+    ctx.strokeStyle = "rgba(255,225,190,0.8)"; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(finger.X, finger.Y, 2.5/G*L*1.6, 0, 6.283); ctx.stroke();
+    ctx.setLineDash([]); legend([["rgb(255,225,190)", "tu dedo pone granitos"]]);
+  } else if (stage >= 2){                             // masa que atrae
+    const gl = ctx.createRadialGradient(finger.X, finger.Y, 0, finger.X, finger.Y, 34);
+    gl.addColorStop(0, "rgba(255,240,210,0.9)"); gl.addColorStop(1, "rgba(255,200,140,0)");
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(finger.X, finger.Y, 34, 0, 6.283); ctx.fill();
+    legend([["rgb(255,240,210)", "tu dedo atrae el gas"]]);
+  }
+  ctx.restore();
+}
 function findGalaxies(){                             // los picos más densos (más de 7 veces el promedio)
   const out = [];
   for (let j = 0; j < G; j++) for (let i = 0; i < G; i++){
@@ -368,6 +540,11 @@ function draw(now){
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = "#03050c"; ctx.fillRect(0, 0, Wc, Hc);         // el espacio se dibuja oscuro en todos los temas
   const L = Math.max(Wc, Hc), ox = (Wc - L)/2, oy = (Hc - L)/2, tau = (now - tStage)/1000;
+  view.ox = ox; view.oy = oy; view.L = L;
+  if (enter){                                       // entrando a una galaxia: zoom hacia ella
+    const z = 1 + 14*Math.pow(Math.min(1, (now - enter.t0)/1300), 2);
+    ctx.setTransform(dpr*z, 0, 0, dpr*z, dpr*enter.x*(1 - z), dpr*enter.y*(1 - z));
+  }
   if (stage === 0){
     const e = 1 - Math.pow(1 - Math.min(1, tau/3), 3), cx = Wc/2, cy = Hc/2;   // se estira rápido y luego más lento
     const flash = ctx.createRadialGradient(cx, cy, 0, cx, cy, L*0.6);
@@ -384,16 +561,17 @@ function draw(now){
     return;
   }
   if (stage === 1){
-    ctx.globalAlpha = seeds ? 0.5 + 0.12*Math.sin(tau*2.2) : 0.35; ctx.imageSmoothingEnabled = true;
+    ctx.globalAlpha = lumpy() ? 0.5 + 0.12*Math.sin(tau*2.2) : 0.35; ctx.imageSmoothingEnabled = true;
     ctx.drawImage(cmb, ox, oy, L, L); ctx.globalAlpha = 1;
     ctx.fillStyle = "rgba(255,225,190,0.75)";
-    const j = seeds ? 1 + 0.6*Math.sin(tau*3) : 1;               // los granitos tiemblan: se exagera su corrimiento
+    const j = lumpy() ? 1 + 0.6*Math.sin(tau*3) : 1;               // los granitos tiemblan: se exagera su corrimiento
     for (let p = 0; p < NP; p++){
       const i = p % G, jj = (p/G) | 0, bx = (i + 0.5)/G, by = (jj + 0.5)/G;
       let dx = st0.px[p] - bx, dy = st0.py[p] - by; dx -= Math.round(dx); dy -= Math.round(dy);
       ctx.fillRect(ox + (bx + dx*j*1.6)*L - 0.8, oy + (by + dy*j*1.6)*L - 0.8, 1.6, 1.6);
     }
-    legend(seeds ? [["rgb(215,80,90)", "más materia"], ["rgb(90,80,215)", "menos materia"]] : [["rgb(70,90,80)", "todo igual"]]);
+    if (finger) drawFinger(L);
+    else legend(lumpy() ? [["rgb(215,80,90)", "más materia"], ["rgb(90,80,215)", "menos materia"]] : [["rgb(70,90,80)", "todo igual"]]);
     return;
   }
   // etapas 3 a 5: el gas, las estrellas y las galaxias
@@ -401,11 +579,13 @@ function draw(now){
   const starOn = stage >= 3 ? Math.min(1, tau/1.5) : 0, galOn = stage >= 4 ? Math.min(1, tau/2) : 0;
   ctx.fillStyle = `rgba(120,170,255,${0.55 - 0.25*galOn})`;
   for (let p = 0; p < NP; p++) ctx.fillRect(ox + st.px[p]*L - 0.75, oy + st.py[p]*L - 0.75, 1.5, 1.5);
+  starCount = 0;
   if (starOn > 0){
     ctx.globalCompositeOperation = "lighter";
     for (let p = 0; p < NP; p++){
       const i = Math.min(G - 1, st.px[p]*G | 0), j = Math.min(G - 1, st.py[p]*G | 0), v = rhoS[j*G + i];
       if (v < 3.5) continue;
+      starCount++;
       const tw = 0.6 + 0.4*Math.sin(now/180 + p*1.7), a = starOn*Math.min(1, (v - 3.5)/4)*tw*(1 - 0.85*galOn);
       ctx.fillStyle = p % 5 ? `rgba(255,236,170,${a})` : `rgba(190,215,255,${a})`;
       ctx.fillRect(ox + st.px[p]*L - 1.3, oy + st.py[p]*L - 1.3, 2.6, 2.6);
@@ -425,8 +605,11 @@ function draw(now){
     }
     ctx.globalCompositeOperation = "source-over";
   }
-  if (!seeds && stage >= 2) legend([["rgb(120,170,255)", "gas parejo: nada se junta"]]);
-  else if (stage === 4 && galOn > 0.5) legend([["rgb(255,236,200)", `${galaxies.length} galaxias en este universo`]]);
+  if (enter){ const u = Math.min(1, (now - enter.t0)/1300); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = `rgba(3,5,12,${Math.max(0, (u - 0.55)/0.45)})`; ctx.fillRect(0, 0, Wc, Hc);
+    if (u >= 1 && !enter.gone){ enter.gone = true; location.href = `gravitacion.html?sistema=${enter.seed}&galaxia=${enter.n}`; } return; }
+  if (finger) drawFinger(L);
+  else if (!lumpy() && !galaxies.length && stage >= 2) legend([["rgb(120,170,255)", "gas parejo: nada se junta"]]);
+  else if (stage === 4 && galOn > 0.5) legend([["rgb(255,236,200)", galaxies.length ? `${galaxies.length} galaxias: toca una para entrar` : "todavía no hay galaxias"]]);
 }
 function labelTemp(hot){
   const T = Math.round(Math.pow(10, 3 + 9*hot)), txt = hot > 0.98 ? "temperatura: billones de grados" : `temperatura: ${T.toLocaleString("es-CL")} grados`;
@@ -444,12 +627,13 @@ function legend(items){
 }
 function frame(now){
   const dt = last ? Math.min(0.05, (now - last)/1000) : 0; last = now;
-  if (st && stage >= 2){                              // avanza el tiempo del universo hasta la meta de la etapa
-    const goal = STAGES[stage].sim + (stage === STAGES.length - 1 ? 3 : 0.6);
+  if (st && stage >= 2 && !enter){                    // avanza el tiempo del universo hasta la meta de la etapa
+    const goal = STAGES[stage].sim + (stage === STAGES.length - 1 ? 3 : 0.6), pull = finger ? fingerBox() : null;
     let budget = 1.3*dt, n = 0; const t0 = performance.now();
-    while (st.t < goal && budget > 0 && n < 8 && performance.now() - t0 < 12){ step(st, 0.025); budget -= 0.025; n++; }
+    while ((st.t < goal || pull) && budget > 0 && n < 8 && performance.now() - t0 < 12){ step(st, 0.025, pull); budget -= 0.025; n++; }   // con el dedo puesto el tiempo sigue
   }
   if (st && Wc > 60 && Hc > 100) draw(now);
+  if (st) snd.frame(Math.min(1, st.t/STAGES[4].sim), starCount);
   requestAnimationFrame(frame);
 }
 reset(); ui();
@@ -457,9 +641,9 @@ if (/desde=orbitas/.test(location.search)) setTimeout(() => toast("El universo s
 if (window.SyMulaColor) requestAnimationFrame(frame); else addEventListener("DOMContentLoaded", () => requestAnimationFrame(frame));
 })();
 </script>
-<dialog class="kids" id="kids" aria-labelledby="kidsT"><div><h2 id="kidsT">¿Cómo empezó el universo?</h2><p>Hace muchísimo tiempo, todo lo que existe (las estrellas, los planetas y hasta tú) estaba apretado en un punto pequeñísimo y muy, muy caliente.</p><p>De repente ese punto empezó a estirarse, como un globo que se infla. A eso lo llamamos Big Bang. Al estirarse se fue enfriando.</p><p>La materia no quedó perfectamente pareja: quedaron granitos con un poco más de materia. La gravedad atrae más donde hay más, así que esos granitos fueron juntando gas. Del gas apretado nacieron las estrellas, y muchas estrellas juntas forman las galaxias.</p><p class="try">Prueba: avanza hasta las galaxias. Después apaga los granitos y vuelve a avanzar. ¿Se forma alguna estrella?</p><button type="button" data-learn-close>Entendido</button></div></dialog>
+<dialog class="kids" id="kids" aria-labelledby="kidsT"><div><h2 id="kidsT">¿Cómo empezó el universo?</h2><p>Hace muchísimo tiempo, todo lo que existe (las estrellas, los planetas y hasta tú) estaba apretado en un punto pequeñísimo y muy, muy caliente.</p><p>De repente ese punto empezó a estirarse, como un globo que se infla. A eso lo llamamos Big Bang. Al estirarse se fue enfriando.</p><p>La materia no quedó perfectamente pareja: quedaron granitos con un poco más de materia. La gravedad atrae más donde hay más, así que esos granitos fueron juntando gas. Del gas apretado nacieron las estrellas, y muchas estrellas juntas forman las galaxias.</p><p>Tú también puedes jugar: en la etapa 2 pasa el dedo para poner granitos, y después mantén el dedo para que atraiga el gas como si fuera una estrella gigante.</p><p class="try">Prueba: apaga los granitos y pinta los tuyos. Avanza hasta las galaxias y toca una: entrarás a una estrella con sus planetas.</p><button type="button" data-learn-close>Entendido</button></div></dialog>
 <!-- SyMula: ayudas (selector CSS → explicación simple; las muestra el bloque de botones comunes) -->
-<script type="application/json" id="tips">[["#seeds","Granitos: pequeñas diferencias de materia que dejaron los temblores cuánticos del comienzo. Sin ellos, la gravedad no tiene dónde empezar a juntar."],["#newU","Otro universo: vuelve al Big Bang con granitos nuevos, puestos al azar. Las galaxias saldrán en otros lugares."],["#next","Pasa a la siguiente etapa de la historia del universo."],["#prev","Vuelve a la etapa anterior; el universo empieza de nuevo."],["#again","Repite esta etapa desde el comienzo."],["#dots","Las cinco etapas: explosión, granitos, la gravedad junta, estrellas y galaxias."]]</script>
+<script type="application/json" id="tips">[["#snd","Sonido: cada etapa suena distinto. Sin granitos el universo queda casi en silencio: no pasa nada."],["#seeds","Granitos: pequeñas diferencias de materia que dejaron los temblores cuánticos del comienzo. Sin ellos, la gravedad no tiene dónde empezar a juntar."],["#newU","Otro universo: vuelve al Big Bang con granitos nuevos, puestos al azar. Las galaxias saldrán en otros lugares."],["#next","Pasa a la siguiente etapa de la historia del universo."],["#prev","Vuelve a la etapa anterior; el universo empieza de nuevo."],["#again","Repite esta etapa desde el comienzo."],["#dots","Las cinco etapas: explosión, granitos, la gravedad junta, estrellas y galaxias."]]</script>
 <!-- fin SyMula: ayudas -->
 <!-- SyMula: selector de tema (botones con data-theme-set) -->
 <script>(function(){
