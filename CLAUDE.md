@@ -71,7 +71,9 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   usa M = m_i + m_j y se fusiona a R_i + R_j + rₛ.
   En el modo Sol se pueden crear hasta 100 planetas (MAXP) y en N cuerpos hasta 100 masas (MAXN); cuenta `born`, los creados
   aunque caigan, se escapen o se fusionen; aviso a los 90. En N cuerpos el paso tiene tope de 14 ms por cuadro y la
-  predicción de 6 ms. Al llegar a 100, `startCollapse()` hace caer todo al centro en 2,2 s, destella y abre `bigbang.html?desde=orbitas`
+  predicción de 6 ms. El radio de cada cuerpo se guarda (`rad(b)`: recalcula la raíz cúbica solo si cambió b.m) y los
+  bucles de pares usan distancias al cuadrado o Math.sqrt en vez de Math.hypot: 4,4 veces más pasos por segundo con
+  100 masas, mismo resultado. Prueba de N cuerpos en `pruebas/ncuerpos.js` (órbita de dos cuerpos, fusión, radio guardado). Al llegar a 100, `startCollapse()` hace caer todo al centro en 2,2 s, destella y abre `bigbang.html?desde=orbitas`
   (pedido de Rafita, el sobrino). Con más de 10 planetas las estelas se acortan (1500·10/n puntos, mínimo 150).
 - `ondas-sonoras.html`: ondas de presión 2D por diferencias finitas en salas rectangular, circular,
   triangular, elíptica y romboide (paredes rígidas). Modos analíticos (rectángulo, Bessel en círculo,

@@ -249,6 +249,9 @@ let camX = 0, camY = 0, uz = 1;
 const toWorld = (sx, sy) => [(sx-cx)/scale + camX, (sy-cy)/scale + camY];
 const toScreen = (x, y) => [cx+(x-camX)*scale, cy+(y-camY)*scale];
 const radius = m => 0.035*Math.cbrt(m);
+// Radio guardado en cada cuerpo: la raíz cúbica solo se recalcula si cambió su masa (al fusionarse, tragar polvo o
+// hacer supernova). Así no hay que acordarse de actualizarlo en cada lugar que toca b.m.
+const rad = b => b._m === b.m ? b._r : (b._m = b.m, b._r = radius(b.m));
 // Ley de fuerza. Con 1/rⁿ: a = M/rⁿ. Con "agujero negro" (Paczyński–Wiita, 1980): a = M/(r − rₛ)², con el radio
 // de Schwarzschild rₛ = 2M/c². Imita la relatividad general: no hay órbitas estables más cerca de 3 rₛ, lo que
 // pasa por debajo de 2 rₛ viniendo de lejos cae, y el punto más cercano de la órbita gira en cada vuelta.
@@ -281,9 +284,9 @@ const aliveC = p => { const r = Math.hypot(p.x, p.y); return r > sunR() && r < F
 function accN(bs){
   for (const b of bs){ b.ax = 0; b.ay = 0; }
   for (let i = 0; i < bs.length; i++) for (let j = i+1; j < bs.length; j++){
-    const a = bs[i], b = bs[j], dx = b.x-a.x, dy = b.y-a.y, r = Math.hypot(dx, dy) || 1e-9;
+    const a = bs[i], b = bs[j], dx = b.x-a.x, dy = b.y-a.y, r = Math.sqrt(dx*dx + dy*dy) || 1e-9;   // sqrt es más rápido que hypot
     // sin fusión, la fuerza se suaviza dentro de los radios para que las masas se atraviesen sin dispararse
-    const s = invPow(Math.max(r, mergeOn ? RMIN : radius(a.m)+radius(b.m)+rsOf(a.m+b.m)), a.m+b.m)/r;
+    const s = invPow(Math.max(r, mergeOn ? RMIN : rad(a)+rad(b)+rsOf(a.m+b.m)), a.m+b.m)/r;
     a.ax += b.m*s*dx; a.ay += b.m*s*dy; b.ax -= a.m*s*dx; b.ay -= a.m*s*dy;
   }
 }
@@ -296,18 +299,20 @@ function stepN(bs, h = DT){
 function tDynN(bs){
   let t = Infinity;
   for (let i = 0; i < bs.length; i++) for (let j = i+1; j < bs.length; j++){
-    const a = bs[i], b = bs[j];
-    const r = Math.max(Math.hypot(b.x-a.x, b.y-a.y), mergeOn ? RMIN : radius(a.m)+radius(b.m)+rsOf(a.m+b.m));
-    t = Math.min(t, tdyn(r, a.m+b.m));
+    const a = bs[i], b = bs[j], dx = b.x-a.x, dy = b.y-a.y, M = a.m+b.m;
+    const r = Math.max(Math.sqrt(dx*dx + dy*dy), mergeOn ? RMIN : rad(a)+rad(b)+rsOf(M));
+    t = Math.min(t, r/(M*invPow(r, M)));            // t² = r/a: se compara al cuadrado y la raíz va una sola vez
   }
-  return t;
+  return Math.sqrt(t);
 }
 const tDynC = p => tdyn(Math.max(Math.hypot(p.x, p.y), RMIN), 1);
 function mergeN(bs){                                 // choque: fusión con conservación de masa y momento
   if (!mergeOn) return false;
-  for (let i = 0; i < bs.length; i++) for (let j = i+1; j < bs.length; j++){
-    const a = bs[i], b = bs[j];
-    if (Math.hypot(b.x-a.x, b.y-a.y) < radius(a.m)+radius(b.m)+rsOf(a.m+b.m)){
+  for (let i = 0; i < bs.length; i++){
+    const a = bs[i], ra = rad(a);
+    for (let j = i+1; j < bs.length; j++){
+    const b = bs[j], dx = b.x-a.x, dy = b.y-a.y, d = ra+rad(b)+rsOf(a.m+b.m);
+    if (dx*dx + dy*dy < d*d){                        // distancias al cuadrado: sin raíz
       const big = a.m >= b.m ? a : b, small = big === a ? b : a, M = a.m+b.m;
       const kinds = [a.kind, b.kind];                 // un agujero negro se traga lo que toca; si no, manda la estrella de neutrones
       big.kind = kinds.includes("bh") ? "bh" : kinds.includes("neutron") ? "neutron" : "star";
@@ -315,6 +320,7 @@ function mergeN(bs){                                 // choque: fusión con cons
       big.vx = (a.vx*a.m+b.vx*b.m)/M; big.vy = (a.vy*a.m+b.vy*b.m)/M; big.m = M;
       if (bs === bodies){ onMerge(big, small); collapse(big); }
       bs.splice(bs.indexOf(small), 1); accN(bs); return true;
+    }
     }
   }
   return false;
@@ -395,8 +401,8 @@ function accDust(x, y){                              // deja la aceleración en 
   }
   for (const b of bodies){
     const dx = b.x-x, dy = b.y-y, r = Math.sqrt(dx*dx + dy*dy);
-    if (mergeOn && r < radius(b.m) + rsOf(b.m)){ gHit = b; return false; }
-    const a = b.m*invPow(Math.max(r, mergeOn ? RMIN : radius(b.m) + rsOf(b.m)), b.m)/r; gax += a*dx; gay += a*dy;
+    if (mergeOn && r < rad(b) + rsOf(b.m)){ gHit = b; return false; }
+    const a = b.m*invPow(Math.max(r, mergeOn ? RMIN : rad(b) + rsOf(b.m)), b.m)/r; gax += a*dx; gay += a*dy;
   }
   return true;
 }
@@ -420,7 +426,7 @@ function stepDust(T){
       const mg = dB[i] === GAS ? GAS_M : DUST_M;
       for (const b of bodies){
         const dx = x-b.x, dy = y-b.y, r = Math.sqrt(dx*dx + dy*dy);
-        const a = mg*invPow(Math.max(r, mergeOn ? RMIN : radius(b.m) + rsOf(b.m)), b.m)/r*T; b.vx += a*dx; b.vy += a*dy;
+        const a = mg*invPow(Math.max(r, mergeOn ? RMIN : rad(b) + rsOf(b.m)), b.m)/r*T; b.vx += a*dx; b.vy += a*dy;
       }
     }
     if (!alive || x*x + y*y > ESCAPE*ESCAPE){ dN--; dX[i] = dX[dN]; dY[i] = dY[dN]; dVX[i] = dVX[dN]; dVY[i] = dVY[dN]; dC[i] = dC[dN]; dB[i] = dB[dN]; i--; continue; }
@@ -868,7 +874,7 @@ function energyText(){
   let K = 0, U = 0;
   for (const b of bodies) K += b.m*(b.vx*b.vx + b.vy*b.vy)/2;
   for (let i = 0; i < bodies.length; i++) for (let j = i+1; j < bodies.length; j++){
-    const a = bodies[i], b = bodies[j], r = Math.max(Math.hypot(b.x-a.x, b.y-a.y), mergeOn ? RMIN : radius(a.m)+radius(b.m)+rsOf(a.m+b.m));
+    const a = bodies[i], b = bodies[j], r = Math.max(Math.hypot(b.x-a.x, b.y-a.y), mergeOn ? RMIN : rad(a)+rad(b)+rsOf(a.m+b.m));
     U += a.m*b.m*phi(r, a.m+b.m);
   }
   return `Energía total ${fmtS(K + U)}`;
