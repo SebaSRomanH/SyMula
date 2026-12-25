@@ -172,4 +172,7 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
 - Pruebas contra la teoría en `pruebas/` (`node pruebas/todas.js`; `--rapido` omite los fluidos, que tardan ~15 min).
 - Si cambia la física de un simulador, actualizar su ficha. Imprimirla con Edge en Windows: Chrome en Linux deja la de
   gravitación en 4 hojas (la del Big Bang sí cabe en 3 con Chrome).
-- Commits y pull requests: sin "Generated with Claude Code" ni link de sesión; los PR terminan con "Potenciado por Claude Code". En fórmulas, escribir `<` como `\lt` o `&lt;`.
+- Commits y pull requests: sin "Generated with Claude Code" ni link de sesión; los PR terminan con "Potenciado por Claude Code".
+- Merges: los cambios pequeños los hace Claude solo, tras pasar `node pruebas/todas.js --rapido` y `node pruebas/contraste.js`
+  (textos, ajustes visuales o de tamaño, correcciones puntuales, documentación). Los grandes los aprueba Sebas: física nueva o
+  cambiada, simuladores o funciones nuevas, cambios en el estilo común o en varios simuladores a la vez. Ante la duda, grande. En fórmulas, escribir `<` como `\lt` o `&lt;`.
