@@ -951,6 +951,36 @@ function setMode(m){
   } else preset("binaria");
   updateCard();
 }
+// Sistema planetario de una galaxia del Big Bang (gravitacion.html?sistema=semilla&galaxia=n): de 3 a 8 planetas en
+// elipses de Kepler. El primero a 0,35-0,55 UA, el último a 2,2-3,9 UA (y al menos 1,3^(k−1) veces más lejos) y los
+// demás repartidos entre ellos en escala logarítmica con pasos de 0,8 a 1,2 veces el promedio. Excentricidad de 0 a
+// 0,08: cada paso es de al menos 1,3^(0,8/1,2) = 1,19 veces y (1 + e)/(1 − e) ≤ 1,17, así que las órbitas no se cruzan. Con el Sol fijo
+// los planetas no se atraen entre sí y el perihelio queda sobre 0,3 UA: el sistema es estable para siempre.
+// La misma semilla da siempre el mismo sistema.
+function randomSystem(seed){
+  let q = seed >>> 0;
+  const u = () => { q = (q + 0x6D2B79F5) >>> 0; let t = q; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0)/4294967296; };
+  const k = 3 + Math.floor(u()*6), a0 = 0.35 + 0.2*u(), a1 = Math.min(3.9, Math.max(a0*Math.pow(1.3, k - 1), 2.2 + 1.7*u()));
+  const steps = Array.from({length:k - 1}, () => 0.8 + 0.4*u()), tot = steps.reduce((x, y) => x + y, 0);
+  const ps = []; let acc = 0;
+  for (let i = 0; i < k; i++){
+    ps.push({a:a0*Math.pow(a1/a0, acc/tot), e:0.08*u(), f:2*Math.PI*u(), w:2*Math.PI*u()});
+    if (i < k - 1) acc += steps[i];
+  }
+  return ps;
+}
+function keplerState(a, e, f, w){                    // posición y velocidad en la elipse (M = 1, 1/r²), antihorario en pantalla
+  const p = a*(1 - e*e), r = p/(1 + e*Math.cos(f)), h = Math.sqrt(p), th = w - f, c = Math.cos(th), s = Math.sin(th);
+  const vr = e*Math.sin(f)/h, vt = (1 + e*Math.cos(f))/h;
+  return [r*c, r*s, vr*c + vt*s, vr*s - vt*c];       // tangente (sen, −cos), como circularVel
+}
+function loadSystem(seed, gal){
+  setLaw(2); setMode("central"); bodies = []; born = 0; colorIdx = 0; select(null);
+  const ps = randomSystem(seed); let far = 0;
+  for (const q of ps){ const [x, y, vx, vy] = keplerState(q.a, q.e, q.f, q.w); addBody(x, y, vx, vy); initTrack(bodies[bodies.length - 1]); far = Math.max(far, q.a*(1 + q.e)); }
+  setUZ(Math.min(1, 1.9/far)); scale = baseScale*uz; select(bodies[0]);
+  toast(`${gal ? `Galaxia ${gal}: ` : ""}una estrella con ${ps.length} planetas en órbitas estables. Toca para agregar más.`, 4500);
+}
 function addPlanet(x, y, vx, vy){
   const before = bodies.length; addBody(x, y, vx, vy);
   const p = bodies[bodies.length-1];
@@ -1368,10 +1398,11 @@ function frame(time){
 
 resize(); syncSound(); $("playIcon").innerHTML = PAUSE;
 setLaw(2); setMode("central");
+{ const q = new URLSearchParams(location.search); if (q.has("sistema")) loadSystem(+q.get("sistema") || 1, q.get("galaxia")); }   // viene de una galaxia del Big Bang
 requestAnimationFrame(frame);
 })();
 </script>
-<dialog class="kids" id="kids" aria-labelledby="kidsT"><div><h2 id="kidsT">¿Por qué los planetas dan vueltas?</h2><p>Todas las cosas se atraen un poquito. Eso se llama gravedad. Mientras más grande es algo, más fuerte atrae, y el Sol es enorme.</p><p>Un planeta quiere seguir derecho, pero el Sol lo tira hacia él. Las dos cosas juntas lo hacen dar vueltas y vueltas sin caerse: eso es una órbita.</p><p>Cerca del Sol el planeta corre más rápido, y lejos va más lento.</p><p class="try">Prueba: toca el espacio para crear un planeta y arrástralo para lanzarlo. Si lo lanzas muy fuerte, se escapa; si lo lanzas muy suave, cae al Sol.</p><button type="button" data-learn-close>Entendido</button></div></dialog>
+<dialog class="kids" id="kids" aria-labelledby="kidsT"><div><h2 id="kidsT">¿Por qué los planetas dan vueltas?</h2><p>Todas las cosas se atraen un poquito. Eso se llama gravedad. Mientras más grande es algo, más fuerte atrae, y el Sol es enorme.</p><p>Un planeta quiere seguir derecho, pero el Sol lo tira hacia él. Las dos cosas juntas lo hacen dar vueltas y vueltas sin caerse: eso es una órbita.</p><p>Cerca del Sol el planeta corre más rápido, y lejos va más lento.</p><p class="try">Prueba: toca el espacio para crear un planeta y arrástralo para lanzarlo. Mientras arrastras, un letrero te dice si vuelve o si cae al Sol. Y si llenas el espacio con 100 planetas, pasa algo sorprendente.</p><button type="button" data-learn-close>Entendido</button></div></dialog>
 <!-- SyMula: ayudas (selector CSS → explicación simple; las muestra el bloque de botones comunes) -->
 <script type="application/json" id="tips">[["[data-n=\"0.5\"]","Ley 1/√r: la gravedad casi no se debilita al alejarse. No es la de nuestro universo; sirve para comparar."],["[data-n=\"1\"]","Ley 1/r: al doble de distancia, la gravedad es la mitad. Las órbitas dejan de ser elipses cerradas: van girando."],["[data-n=\"2\"]","Ley 1/r², la real (Newton): al doble de distancia, la gravedad es 4 veces más débil. Solo con ella las órbitas son elipses perfectas."],["[data-n=\"3\"]","Ley 1/r³: la gravedad cae muy rápido con la distancia. Las órbitas son inestables: el planeta cae o se escapa."],["[data-n=\"pw\"]","Agujero negro: cerca del centro atrae más que en la ley de Newton. A menos de 3 veces el radio rₛ ya no hay órbitas estables y todo cae."],["[data-k=\"1\"]","1.ª ley de Kepler: cada planeta recorre una elipse (un círculo estirado) y la estrella está en uno de sus dos focos."],["[data-k=\"2\"]","2.ª ley de Kepler: la línea estrella-planeta barre áreas iguales en tiempos iguales. Por eso el planeta va más rápido cuando está cerca."],["[data-k=\"3\"]","3.ª ley de Kepler: el periodo al cuadrado es proporcional al tamaño de la órbita al cubo (T² ∝ a³). Los planetas lejanos tardan mucho más."],["[data-mode=\"central\"]","La estrella queda fija en el centro y los planetas no se atraen entre ellos: el caso de las leyes de Kepler."],["[data-mode=\"nbody\"]","Todas las masas se atraen entre sí, como en el universo real. Con tres o más, el movimiento puede volverse caótico."],["[data-size]","Masa del cuerpo nuevo: 100 unidades es la masa del Sol. Más masa, más fuerte atrae."],["#mergeOn","Si dos masas chocan se unen en una sola. Se conservan la masa total y el momento (masa por velocidad)."],["[data-preset=\"binaria\"]","Estrella binaria: dos estrellas que giran alrededor de su centro de masa, el punto de equilibrio entre ambas."],["[data-preset=\"ocho\"]","Tres masas iguales que se persiguen dibujando un ocho: una órbita especial descubierta en el año 2000."],["[data-preset=\"cuadrado\"]","Cuatro masas iguales girando en ronda. Es un equilibrio inestable: un empujoncito la desarma."],["[data-preset=\"sistema\"]","Una estrella con varios planetas: un sistema solar pequeño."],["[data-preset=\"nova\"]","Supernova: una estrella que llega a 1500 unidades explota y deja una estrella de neutrones; si esta crece a 2500, colapsa en agujero negro."],["[data-mat=\"dust\"], #dust","Polvo: granos livianos que la gravedad arrastra. Dibujan el camino que siguen las cosas alrededor de las masas."],["[data-mat=\"laser\"]","Láser: la luz también se curva al pasar cerca de una masa (relatividad general de Einstein), el doble de lo que diría Newton."],["[data-mat=\"gas\"]","Gas: nubes muy livianas que caen hacia las masas y forman nebulosas."],["[data-dust=\"orbit\"]","El polvo sale con la velocidad justa para quedar girando en órbita alrededor de la estrella más grande."],["[data-dust=\"rest\"]","El polvo sale quieto y la gravedad lo hace caer directo hacia las masas."],["#comet","Cometa: bola de hielo y polvo. Cerca de la estrella el calor le saca una cola, que apunta lejos de la estrella."],["#spd","Rapidez del tiempo en la simulación: más rápido para ver órbitas largas."],["#panBtn","Mover: arrastra con un dedo para recorrer el espacio."],["#cleanBtn","Solo ver: esconde los botones y las guías para mirar las órbitas."],["#center","Vuelve a centrar la vista."]]</script>
 <!-- fin SyMula: ayudas -->
