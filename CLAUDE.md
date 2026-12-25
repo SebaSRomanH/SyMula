@@ -64,7 +64,9 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   La botonera flota sobre el espacio y los botones son semitransparentes (--dock-h corre los botones de
   las esquinas). "Modo noche" en "Más": filtro CSS verde sobre toda la página, recordado en localStorage.
   Láser (tercera opción del botón de polvo, en "Más"): rayo de luz con c = 6 que se curva con a = 2·g
-  (relatividad general), hasta 3 fijos en el espacio. El polvo funciona aunque no haya masas (queda quieto).
+  (relatividad general), hasta 3 fijos en el espacio. Con la ley "agujero negro" usa la trayectoria exacta de la luz
+  (`photonGR`: a = (3/2)·rₛ·h²/r⁴, h = |r × v|): esfera de fotones en 1,5 rₛ y captura bajo b ≈ 2,6 rₛ (antes 4,8 rₛ).
+  Al arrastrar para lanzar, `launchLabel` dice "vuelve", "cae al Sol" o "impulso máximo" según la energía E = v²/2 + φ(r). El polvo funciona aunque no haya masas (queda quieto).
   Ley "agujero negro" (quinto botón de la ley de fuerza): Paczyński–Wiita, a = M/(r − rₛ)², rₛ = 2M/c² con la
   misma c = 6 (Sol: rₛ = 0,056); funciones invPow(r, M), tdyn, vcirc, phi(r, M) y sunR() la aplican en todo. En el
   modo Sol el centro se dibuja como agujero negro con la última órbita estable (3 rₛ) punteada; en N cuerpos el par
@@ -154,4 +156,5 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   y imprimir con Edge sin ventana: `msedge --headless=new --no-pdf-header-footer --virtual-time-budget=15000
   --print-to-pdf=docs\<simulador>.pdf http://127.0.0.1:8765/docs/fuentes/<simulador>.html`.
 - Pruebas contra la teoría en `pruebas/` (`node pruebas/todas.js`; `--rapido` omite los fluidos, que tardan ~15 min).
-- Si cambia la física de un simulador, actualizar su ficha. En fórmulas, escribir `<` como `\lt` o `&lt;`.
+- Si cambia la física de un simulador, actualizar su ficha. Imprimirla con Edge en Windows: Chrome en Linux la deja en 4 hojas.
+- Commits y pull requests: sin "Generated with Claude Code" ni link de sesión; los PR terminan con "Potenciado por Claude Code". En fórmulas, escribir `<` como `\lt` o `&lt;`.

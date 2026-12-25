@@ -676,6 +676,33 @@ function drawComets(){
 // aquí c = 6 (unos 180 km/s) para que la curva se vea: rozando el Sol se desvía unos 30°.
 const MAXL = 3;
 let lasers = [];
+// Luz cerca de un agujero negro (ley "agujero negro"): trayectoria exacta de la luz en Schwarzschild,
+// d²u/dφ² + u = (3/2)·rₛ·u² con u = 1/r, escrita como aceleración hacia la masa a = (3/2)·rₛ·h²/r⁴, h = |r × v|.
+// Lejos da la desviación 2rₛ/b = 4M/(c²b) de siempre; cerca, la esfera de fotones en 1,5 rₛ y la captura
+// de la luz que pasa a menos de b = (3√3/2)·rₛ ≈ 2,6 rₛ. Devuelve a/r para multiplicar por el vector.
+function photonGR(dx, dy, vx, vy, r, M){
+  const h = dx*vy - dy*vx, r2 = r*r;
+  return 1.5*rsOf(M)*h*h/(r2*r2*r);
+}
+// Etiqueta al lanzar: con la energía E = v²/2 + φ(r) se sabe si lo lanzado vuelve (E < 0) o se escapa (E ≥ 0);
+// si la órbita prevista termina en el centro, cae. Con 1/r y 1/√r nada se escapa (φ crece sin tope). Como boundVel
+// limita la rapidez para que todo vuelva, al llegar al tope se avisa "impulso máximo".
+function launchVerdict(x, y, vx, vy, pts){
+  let ox = 0, oy = 0, M = 1;
+  if (mode === "nbody"){ const c = com(bodies); if (!c.M) return ""; ox = c.X; oy = c.Y; M = c.M + newMass; vx -= c.VX; vy -= c.VY; }
+  else { const [lx, ly] = pts[pts.length - 1]; if (Math.hypot(lx, ly) < sunR() + 0.03) return pw ? "cae al agujero negro" : "cae al Sol"; }
+  if (!pw && n <= 1) return "vuelve";
+  const E = (vx*vx + vy*vy)/2 + phi(Math.max(Math.hypot(x - ox, y - oy), RMIN), M);
+  if (E >= 0) return "se escapa";
+  return E > phi(R_BOUND, M) - 1e-3 ? "impulso máximo: vuelve desde muy lejos" : "vuelve";   // boundVel no deja escapar
+}
+function launchLabel(x, y, vx, vy, pts){
+  const t = launchVerdict(x, y, vx, vy, pts); if (!t) return;
+  ctx.font = "600 13px Inter, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const w = ctx.measureText(t).width + 18, X = Math.min(Wd - w/2 - 6, Math.max(w/2 + 6, drag.sx)), Y = drag.sy - 26;
+  ctx.fillStyle = "rgba(8,12,24,0.8)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X - w/2, Y - 12, w, 24, 12) : ctx.rect(X - w/2, Y - 12, w, 24); ctx.fill();
+  ctx.fillStyle = "#f2f5fa"; ctx.fillText(t, X, Y);
+}
 function traceRay(x, y, dx, dy){
   const d = Math.hypot(dx, dy) || 1; let vx = dx/d*C_LUZ, vy = dy/d*C_LUZ;
   const pts = [[x, y]], dsMax = 4/scale;                 // pasos de unos 4 px en pantalla
@@ -685,15 +712,15 @@ function traceRay(x, y, dx, dy){
     let ax = 0, ay = 0, dmin = Infinity;
     if (mode === "central"){
       const r = Math.hypot(x, y); if (r < sunR()){ hit = true; break; }
-      const a = invPow(r)/r; ax = -a*x; ay = -a*y; dmin = r;
+      const a = pw ? photonGR(x, y, vx, vy, r, 1) : invPow(r)/r; ax = -a*x; ay = -a*y; dmin = r;
     } else for (const b of bodies){
       const ddx = b.x - x, ddy = b.y - y, r = Math.hypot(ddx, ddy);
       if (r < Math.max(radius(shownMass(b)), 0.02) + rsOf(b.m)){ hit = true; break; }
-      const a = b.m*invPow(r, b.m)/r; ax += a*ddx; ay += a*ddy; dmin = Math.min(dmin, r);
+      const a = pw ? photonGR(ddx, ddy, vx, vy, r, b.m) : b.m*invPow(r, b.m)/r; ax += a*ddx; ay += a*ddy; dmin = Math.min(dmin, r);
     }
     if (hit) break;
     const ds = Math.min(dsMax, Math.max(0.001, 0.05*dmin)), h = ds/C_LUZ;
-    vx += 2*ax*h; vy += 2*ay*h;
+    const f = pw ? 1 : 2; vx += f*ax*h; vy += f*ay*h;   // con Newton se dobla; photonGR ya es la relatividad completa
     const v = Math.hypot(vx, vy); vx *= C_LUZ/v; vy *= C_LUZ/v;
     x += vx*h; y += vy*h; s += ds;
     if (k % 2 === 0) pts.push([x, y]);
@@ -1260,7 +1287,8 @@ function draw(time){
     const moving = Math.hypot(drag.ex-drag.sx, drag.ey-drag.sy) >= 8;
     const [cvx, cvy] = circularVel(x, y), [vx, vy] = moving ? dragVel(drag.comet) : drag.comet ? [cvx*0.45, cvy*0.45] : [cvx, cvy];
     ctx.strokeStyle = drag.comet ? "rgba(170,215,255,0.7)" : "rgba(255,255,255,0.6)"; ctx.setLineDash([2, 7]); ctx.lineWidth = 2;
-    path(predict(x, y, vx, vy, drag.comet)); ctx.stroke(); ctx.setLineDash([]);
+    const pts = predict(x, y, vx, vy, drag.comet); path(pts); ctx.stroke(); ctx.setLineDash([]);
+    launchLabel(x, y, vx, vy, pts);
     if (moving){
       ctx.strokeStyle = "#ffc94a"; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(drag.sx, drag.sy); ctx.lineTo(drag.ex, drag.ey); ctx.stroke();
