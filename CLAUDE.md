@@ -122,6 +122,10 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   dv/dt = a − H·v (H = 0,5), crecimiento lineal δ ∝ e^{s t} con s = (−H + √(H² + 4C))/2. Granitos de Zel'dovich con
   P(k) ∝ k^0·e^{−(k/16·2π)²} sin modos con k < 3·2π, corrimiento rms 0,15 celdas. "Granitos: no" deja la malla perfecta y no
   se forma nada (la lección). Tiempos de etapa 3,4 / 4,4 / 5,2 medidos con la simulación. Sin ficha PDF todavía.
+  Sonido con Web Audio (sin archivos, objeto `snd`): 1 estruendo (ruido con filtro que baja + grave de 72 a 28 Hz), 2 crepitar
+  de granitos, 3 zumbido que sube con el tiempo del universo, 4 campanitas pentatónicas cada 25 estrellas nuevas, 5 acorde
+  do mayor 7 que gira con paneo lento. Sin granitos: zumbido plano a la mitad y sin campanitas ni acorde. Parte con el primer
+  toque (si es en el espacio, repite la explosión); botón "Sonido" en la botonera, recordado en localStorage `symula-sonido`.
   Física entre `// @fisica` y `// @fin-fisica`; prueba en `pruebas/bigbang.js` (6 comprobaciones).
 - `imanes.html` (Imanes y electrones): imanes 2D (infinitos en z) como corrientes de borde K_z = M_x n_y − M_y n_x en trozos de 0,06; A_z = −Σ I ln r,
   B = Σ I(−Δy, Δx)/(r² + 0,004). Líneas = curvas de nivel de A_z (marching squares, ΔA por percentiles), brújulas y color
