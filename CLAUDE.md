@@ -129,7 +129,7 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   Sonido con Web Audio (sin archivos, objeto `snd`): 1 estruendo (ruido con filtro que baja + grave de 72 a 28 Hz), 2 crepitar
   de granitos, 3 zumbido que sube con el tiempo del universo, 4 campanitas pentatónicas cada 25 estrellas nuevas, 5 acorde
   do mayor 7 que gira con paneo lento. Sin granitos: zumbido plano a la mitad y sin campanitas ni acorde. Parte con el primer
-  toque (si es en el espacio, repite la explosión); botón "Sonido" en la botonera, recordado en localStorage `symula-sonido`.
+  toque, que no reinicia la animación (el estruendo suena si la explosión lleva menos de 1,5 s); botón "Sonido" en la botonera, recordado en localStorage `symula-sonido`.
   El dedo (pedido de Rafita): en la etapa 2 `paint()` pinta un granito (corrimiento de Zel'dovich que converge, A = 0,45 y
   σ = 2,5 celdas), guardado en `strokes` y repetido en cada `reset()`; `lumpy()` dice si hay granitos de los que vienen o
   pintados. En las etapas 3 a 5 el dedo es una masa, a = K·d/(|d|² + ε²) con K = 0,04 y ε = 1,5 celdas (`step(st, h, pull)`), y
