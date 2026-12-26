@@ -942,6 +942,7 @@ function setLaw(v){
   select(sel); updateCard();
 }
 function setMode(m){
+  ref = null; sunRel = [];
   mode = m; born = 0; lasers = []; bodies = []; colorIdx = 0; ghosts = []; novas = []; comets = []; dN = 0; camX = 0; camY = 0; setUZ(1); scale = baseScale*uz; select(null);
   document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
   $("kepRow").hidden = mode !== "central"; $("nbRow").hidden = mode !== "nbody";
@@ -1059,7 +1060,7 @@ $("panBtn").addEventListener("click", () => {
   panMode = !panMode; $("panBtn").setAttribute("aria-pressed", panMode);
   if (panMode) toast("Arrastra para mover la vista. Con dos dedos también puedes acercar o alejar.", 3500);
 });
-$("center").addEventListener("click", () => { camX = 0; camY = 0; setUZ(1); });
+$("center").addEventListener("click", () => { if (ref) setRef(null, true); camX = 0; camY = 0; setUZ(1); });
 const LASER_ICO = '<path d="M3 17L21 5" stroke="#ff4d6a" stroke-width="2.6"/><circle cx="4" cy="16.5" r="2.4" fill="currentColor" stroke="none"/>';
 const DUST_ICO = $("dustIco").innerHTML, GAS_ICO = '<path d="M7 18a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.6-1.5A4.5 4.5 0 0 1 17.5 18z" fill="currentColor" opacity="0.35"/><path d="M7 18a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.6-1.5A4.5 4.5 0 0 1 17.5 18z"/>';
 document.querySelectorAll("[data-mat]").forEach(b => b.addEventListener("click", () => {
@@ -1136,9 +1137,10 @@ cv.addEventListener("pointerup", e => {
   if (!drag) return;
   const [x, y] = toWorld(drag.sx, drag.sy);
   const moved = Math.hypot(drag.ex-drag.sx, drag.ey-drag.sy) >= 8;
-  if (!moved && mode === "central"){
+  if (!moved){                                       // tocar un cuerpo: mirar desde él (o soltarlo); tocar el Sol: volver al Sol
     const hit = bodies.find(b => { const [X, Y] = toScreen(b.x, b.y); return Math.hypot(X-drag.sx, Y-drag.sy) < 30; });
-    if (hit){ select(hit); drag = null; return; }
+    if (hit){ if (mode === "central") select(hit); setRef(ref === hit ? null : hit); drag = null; return; }
+    if (ref && mode === "central"){ const [X, Y] = toScreen(0, 0); if (Math.hypot(X-drag.sx, Y-drag.sy) < 30){ setRef(null); drag = null; return; } }
   }
   if (drag.comet){                                     // tocar: órbita muy alargada; arrastrar: lanzar
     if (mode === "central" && Math.hypot(x, y) <= SUN_R*1.5){ drag = null; return; }
@@ -1240,6 +1242,39 @@ function drawKepler3(){                               // gráfico T² contra a³
   for (const p of pts){ ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(px(p.x), py(p.y), 5, 0, Math.PI*2); ctx.fill(); }
   if (!pts.length){ ctx.fillStyle = "#9aa6d6"; ctx.fillText("midiendo vueltas…", L+6, B-10); }
 }
+// Punto de referencia: al tocar un planeta (o una masa) la cámara lo sigue y las estelas se dibujan como se ve todo
+// desde él (la vista de Ptolomeo): el Sol da vueltas a su alrededor y los otros planetas hacen rulos (movimiento
+// retrógrado). Se suelta tocándolo de nuevo, tocando el Sol o con "Centrar". Las estelas relativas (rtrail, y sunRel
+// para el Sol) se guardan una vez por cuadro, hasta 600 puntos (menos si hay muchos cuerpos).
+let ref = null, sunRel = [];
+function setRef(b, quiet = false){
+  ref = b; sunRel = []; for (const q of bodies) q.rtrail = [];
+  if (b){ camX = b.x; camY = b.y; }
+  if (!quiet) toast(b ? "Ahora miras todo desde aquí: el Sol y los demás giran a tu alrededor. Toca otra vez para soltarlo." : "Vuelves a mirar desde el Sol.", 3500);
+}
+function trackRef(){                                  // cada cuadro: la cámara sobre la referencia y las estelas relativas
+  if (!ref) return;
+  if (!bodies.includes(ref)){ setRef(null, true); toast("El planeta que mirabas ya no está: vuelves a mirar desde el Sol."); return; }
+  camX = ref.x; camY = ref.y;
+  const lim = Math.max(150, Math.min(600, 6000/Math.max(1, bodies.length))) | 0;
+  for (const b of bodies){
+    if (b === ref) continue;
+    const t = b.rtrail || (b.rtrail = []); t.push([b.x - ref.x, b.y - ref.y]); if (t.length > lim) t.splice(0, t.length - lim);
+  }
+  if (mode === "central"){ sunRel.push([-ref.x, -ref.y]); if (sunRel.length > lim) sunRel.splice(0, sunRel.length - lim); }
+}
+function relPath(t, color, width){                    // una estela relativa a la referencia (que está en el centro)
+  const CH = 50;
+  ctx.strokeStyle = color; ctx.lineWidth = width;
+  for (let s = 0; s < t.length - 1; s += CH){
+    ctx.globalAlpha = 0.08 + 0.7*(s/t.length); ctx.beginPath();
+    const e = Math.min(t.length, s + CH + 1), ox = cx + (ref.x - camX)*scale, oy = cy + (ref.y - camY)*scale;
+    ctx.moveTo(ox + t[s][0]*scale, oy + t[s][1]*scale);
+    for (let k = s + 1; k < e; k++) ctx.lineTo(ox + t[k][0]*scale, oy + t[k][1]*scale);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
 function draw(time){
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const bg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(Wd, Hd)*0.8);
@@ -1251,14 +1286,18 @@ function draw(time){
     const [ux0, uy0] = toScreen(0, 0);
     ctx.beginPath(); ctx.arc(ux0, uy0, scale, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = "rgba(238,241,255,0.35)"; ctx.font = "700 11px Inter, sans-serif"; ctx.fillText("1 UA", ux0 + scale*0.72 + 4, uy0 - scale*0.72);
-    if (kep === 2 && sel) drawSectors();
+    if (kep === 2 && sel && !ref) drawSectors();
   }
   drawDust();
   drawComets();
   drawLasers();
   // estelas
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  for (const b of bodies){
+  if (ref){                                          // vista desde la referencia: el camino aparente de cada cuerpo
+    if (mode === "central") relPath(sunRel, "#ffc94a", 2.2);
+    for (const b of bodies) if (b !== ref && b.rtrail) relPath(b.rtrail, b.color, b === sel ? 2.6 : 1.8);
+  }
+  for (const b of ref ? [] : bodies){
     const t = b.trail, CH = 50;
     ctx.strokeStyle = b.color; ctx.lineWidth = b === sel ? 2.6 : 1.8;
     for (let s = 0; s < t.length-1; s += CH){
@@ -1271,7 +1310,7 @@ function draw(time){
   }
   ctx.globalAlpha = 1;
   if (mode === "central"){
-    if (kep === 1 && sel && !clean){
+    if (kep === 1 && sel && !clean && !ref){
       if (n === 2 && !pw) drawEllipse(sel);   // con agujero negro la elipse de Newton ya no describe la órbita
       ctx.fillStyle = "#ffc94a";
       for (const [x, y] of sel.peris){ const [X, Y] = toScreen(x, y); ctx.beginPath(); ctx.arc(X, Y, 3.5, 0, Math.PI*2); ctx.fill(); }
@@ -1303,6 +1342,7 @@ function draw(time){
     const pr = mode === "nbody" ? Math.max(7, radius(shownMass(b))*scale*1.5, b.kind === "bh" ? rsOf(b.m)*scale : 0) : (b === sel ? 8 : 6);
     drawBody(b, X, Y, pr, time);
     if (b === sel && mode === "central" && !clean){ ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Y, pr+5, 0, Math.PI*2); ctx.stroke(); }
+    if (b === ref && !clean){ ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.arc(X, Y, pr + 11, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]); }
   }
   ghosts = ghosts.filter(g => g.t < 1 || (g.label && g.t < 1));
   drawNovas();
@@ -1391,7 +1431,7 @@ function frame(time){
   }
   // cámara: sigue a la masa más grande y se aleja lo necesario para mostrar a las demás (hasta 0,3×)
   scale = baseScale*uz;
-  draw(time || 0);
+  trackRef(); draw(time || 0);
   if ((time || 0) - dataT > 150){ dataT = time || 0; updateData(); }
   requestAnimationFrame(frame);
 }
@@ -1402,7 +1442,7 @@ setLaw(2); setMode("central");
 requestAnimationFrame(frame);
 })();
 </script>
-<dialog class="kids" id="kids" aria-labelledby="kidsT"><div><h2 id="kidsT">¿Por qué los planetas dan vueltas?</h2><p>Todas las cosas se atraen un poquito. Eso se llama gravedad. Mientras más grande es algo, más fuerte atrae, y el Sol es enorme.</p><p>Un planeta quiere seguir derecho, pero el Sol lo tira hacia él. Las dos cosas juntas lo hacen dar vueltas y vueltas sin caerse: eso es una órbita.</p><p>Cerca del Sol el planeta corre más rápido, y lejos va más lento.</p><p class="try">Prueba: toca el espacio para crear un planeta y arrástralo para lanzarlo. Mientras arrastras, un letrero te dice si vuelve o si cae al Sol. Y si llenas el espacio con 100 planetas, pasa algo sorprendente.</p><button type="button" data-learn-close>Entendido</button></div></dialog>
+<dialog class="kids" id="kids" aria-labelledby="kidsT"><div><h2 id="kidsT">¿Por qué los planetas dan vueltas?</h2><p>Todas las cosas se atraen un poquito. Eso se llama gravedad. Mientras más grande es algo, más fuerte atrae, y el Sol es enorme.</p><p>Un planeta quiere seguir derecho, pero el Sol lo tira hacia él. Las dos cosas juntas lo hacen dar vueltas y vueltas sin caerse: eso es una órbita.</p><p>Cerca del Sol el planeta corre más rápido, y lejos va más lento.</p><p>Si tocas un planeta, miras todo desde él, como si vivieras ahí: verás al Sol dar vueltas a tu alrededor. Así creían que era el cielo hace mucho tiempo.</p><p class="try">Prueba: toca el espacio para crear un planeta y arrástralo para lanzarlo. Mientras arrastras, un letrero te dice si vuelve o si cae al Sol. Y si llenas el espacio con 100 planetas, pasa algo sorprendente.</p><button type="button" data-learn-close>Entendido</button></div></dialog>
 <!-- SyMula: ayudas (selector CSS → explicación simple; las muestra el bloque de botones comunes) -->
 <script type="application/json" id="tips">[["[data-n=\"0.5\"]","Ley 1/√r: la gravedad casi no se debilita al alejarse. No es la de nuestro universo; sirve para comparar."],["[data-n=\"1\"]","Ley 1/r: al doble de distancia, la gravedad es la mitad. Las órbitas dejan de ser elipses cerradas: van girando."],["[data-n=\"2\"]","Ley 1/r², la real (Newton): al doble de distancia, la gravedad es 4 veces más débil. Solo con ella las órbitas son elipses perfectas."],["[data-n=\"3\"]","Ley 1/r³: la gravedad cae muy rápido con la distancia. Las órbitas son inestables: el planeta cae o se escapa."],["[data-n=\"pw\"]","Agujero negro: cerca del centro atrae más que en la ley de Newton. A menos de 3 veces el radio rₛ ya no hay órbitas estables y todo cae."],["[data-k=\"1\"]","1.ª ley de Kepler: cada planeta recorre una elipse (un círculo estirado) y la estrella está en uno de sus dos focos."],["[data-k=\"2\"]","2.ª ley de Kepler: la línea estrella-planeta barre áreas iguales en tiempos iguales. Por eso el planeta va más rápido cuando está cerca."],["[data-k=\"3\"]","3.ª ley de Kepler: el periodo al cuadrado es proporcional al tamaño de la órbita al cubo (T² ∝ a³). Los planetas lejanos tardan mucho más."],["[data-mode=\"central\"]","La estrella queda fija en el centro y los planetas no se atraen entre ellos: el caso de las leyes de Kepler."],["[data-mode=\"nbody\"]","Todas las masas se atraen entre sí, como en el universo real. Con tres o más, el movimiento puede volverse caótico."],["[data-size]","Masa del cuerpo nuevo: 100 unidades es la masa del Sol. Más masa, más fuerte atrae."],["#mergeOn","Si dos masas chocan se unen en una sola. Se conservan la masa total y el momento (masa por velocidad)."],["[data-preset=\"binaria\"]","Estrella binaria: dos estrellas que giran alrededor de su centro de masa, el punto de equilibrio entre ambas."],["[data-preset=\"ocho\"]","Tres masas iguales que se persiguen dibujando un ocho: una órbita especial descubierta en el año 2000."],["[data-preset=\"cuadrado\"]","Cuatro masas iguales girando en ronda. Es un equilibrio inestable: un empujoncito la desarma."],["[data-preset=\"sistema\"]","Una estrella con varios planetas: un sistema solar pequeño."],["[data-preset=\"nova\"]","Supernova: una estrella que llega a 1500 unidades explota y deja una estrella de neutrones; si esta crece a 2500, colapsa en agujero negro."],["[data-mat=\"dust\"], #dust","Polvo: granos livianos que la gravedad arrastra. Dibujan el camino que siguen las cosas alrededor de las masas."],["[data-mat=\"laser\"]","Láser: la luz también se curva al pasar cerca de una masa (relatividad general de Einstein), el doble de lo que diría Newton."],["[data-mat=\"gas\"]","Gas: nubes muy livianas que caen hacia las masas y forman nebulosas."],["[data-dust=\"orbit\"]","El polvo sale con la velocidad justa para quedar girando en órbita alrededor de la estrella más grande."],["[data-dust=\"rest\"]","El polvo sale quieto y la gravedad lo hace caer directo hacia las masas."],["#comet","Cometa: bola de hielo y polvo. Cerca de la estrella el calor le saca una cola, que apunta lejos de la estrella."],["#spd","Rapidez del tiempo en la simulación: más rápido para ver órbitas largas."],["#panBtn","Mover: arrastra con un dedo para recorrer el espacio."],["#cleanBtn","Solo ver: esconde los botones y las guías para mirar las órbitas."],["#center","Vuelve a centrar la vista."]]</script>
 <!-- fin SyMula: ayudas -->
