@@ -133,7 +133,8 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   El dedo (pedido de Rafita): en la etapa 2 `paint()` pinta un granito (corrimiento de Zel'dovich que converge, A = 0,45 y
   σ = 2,5 celdas), guardado en `strokes` y repetido en cada `reset()`; `lumpy()` dice si hay granitos de los que vienen o
   pintados. En las etapas 3 a 5 el dedo es una masa, a = K·d/(|d|² + ε²) con K = 0,04 y ε = 1,5 celdas (`step(st, h, pull)`), y
-  mientras está puesto el tiempo sigue. `go()` solo vuelve a empezar al ir atrás o repetir. En la etapa 5 un toque corto sobre
+  mientras está puesto el tiempo sigue. Pasada la meta de cada etapa el universo sigue despacio (0,15 unidades por
+  segundo en vez de 1,3; acumulador `simAcc`) para que nunca se quede quieto. `go()` solo vuelve a empezar al ir atrás o repetir. En la etapa 5 un toque corto sobre
   una galaxia (`galaxyAt`) hace zoom y abre `gravitacion.html?sistema=…&galaxia=n` con semilla propia de esa galaxia. Ficha en
   `docs/bigbang.pdf` (3 hojas).
   Física entre `// @fisica` y `// @fin-fisica`; prueba en `pruebas/bigbang.js` (9 comprobaciones).
