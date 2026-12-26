@@ -81,6 +81,10 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   de 3 a 8 planetas con `keplerState(a, e, f, w)`: primero a 0,35-0,55 UA, último a 2,2-3,9 UA, el resto en escala logarítmica
   (pasos de 0,8 a 1,2 veces el promedio), e ≤ 0,08: las órbitas no se cruzan y con el Sol fijo son estables. Ajusta el zoom
   para que quepan. Prueba en `pruebas/gravitacion.js` (30 sistemas, 3 vueltas cada planeta).
+  Punto de referencia (vista de Ptolomeo): tocar un planeta o masa llama a `setRef(b)`; `trackRef()` pone la cámara sobre
+  él cada cuadro y guarda estelas relativas (`rtrail`, y `sunRel` para el Sol; hasta 600 puntos, menos con muchos cuerpos),
+  que se dibujan en vez de las normales: el Sol gira alrededor del planeta y los otros hacen rulos. Se ocultan la elipse y
+  los sectores de Kepler. Se suelta tocándolo de nuevo, tocando el Sol o con "Centrar"; si el cuerpo desaparece, se avisa.
 - `ondas-sonoras.html`: ondas de presión 2D por diferencias finitas en salas rectangular, circular,
   triangular, elíptica y romboide (paredes rígidas). Modos analíticos (rectángulo, Bessel en círculo,
   Lamé en triángulo) y medidos por FFT en elipse/romboide. Hasta 3 fuentes omni/cardioide/dipolo con
