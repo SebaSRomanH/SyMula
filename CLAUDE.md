@@ -141,6 +141,10 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   segundo en vez de 1,3; acumulador `simAcc`) para que nunca se quede quieto. `go()` solo vuelve a empezar al ir atrás o repetir. En la etapa 5 un toque corto sobre
   una galaxia (`galaxyAt`) hace zoom y abre `gravitacion.html?sistema=…&galaxia=n` con semilla propia de esa galaxia. Ficha en
   `docs/bigbang.pdf` (3 hojas).
+  Rendimiento del dibujo (medido con la CPU 6 veces más lenta, etapa 5: de 4,5 a 13 cuadros/s; sin freno, 60): el gas va en
+  un solo relleno; las estrellas en 12 grupos (2 colores × 6 brillos, `STAR_BINS`) con un relleno cada uno; cada galaxia se
+  dibuja una vez en una imagen (`galaxySprite`, se rehace si el radio cambia más de un 12 %) y en cada cuadro solo se gira e
+  inclina; resolución con tope 2. Regla: nunca cambiar fillStyle por partícula dentro de un bucle.
   Física entre `// @fisica` y `// @fin-fisica`; prueba en `pruebas/bigbang.js` (9 comprobaciones).
 - `imanes.html` (Imanes y electrones): imanes 2D (infinitos en z) como corrientes de borde K_z = M_x n_y − M_y n_x en trozos de 0,06; A_z = −Σ I ln r,
   B = Σ I(−Δy, Δx)/(r² + 0,004). Líneas = curvas de nivel de A_z (marching squares, ΔA por percentiles), brújulas y color
