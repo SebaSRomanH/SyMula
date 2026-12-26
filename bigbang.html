@@ -463,10 +463,11 @@ setSndUI();
 
 // ---------- Dibujo ----------
 // ---------- Giro de las galaxias ----------
-// Rotación diferencial como en una galaxia real: cerca del centro gira como un disco rígido (ω₀ = 0,72 rad/s, lo mismo
-// que la espiral dibujada) y más afuera la velocidad se mantiene, ω = ω₀·r₀/r, hasta R_GIRO. Solo mueve las posiciones
+// Rotación diferencial como en una galaxia real: cerca del centro gira como un disco rígido (ω₀ = 2 rad/s, una vuelta
+// cada 3 s) y más afuera la velocidad se mantiene, ω = ω₀·r₀/r, hasta R_GIRO (en el borde, una vuelta cada ~9 s).
+// La espiral dibujada gira con 0,7·ω₀, la rapidez de la mitad del disco. Antes ω₀ = 0,72 y r₀ = 0,012: se veía lento. Solo mueve las posiciones
 // (es cinemática, no gravedad): las distancias al centro no cambian, así que los grumos no se deshacen ni se juntan.
-const W0 = 0.72, R0_GIRO = 0.012, R_GIRO = 0.07;
+const W0 = 2, R0_GIRO = 0.025, R_GIRO = 0.07;
 let centers = [], centersT = 0;
 function findPeaks(th){                               // picos de densidad suavizada sobre th veces la media (etapas 3 y 4)
   const out = [];
@@ -649,7 +650,7 @@ function draw(now){
     if (now - galT > 500){ galT = now; findGalaxies(); }
     ctx.globalCompositeOperation = "lighter";
     for (const g of galaxies){
-      g.rot += W0*frameDt;                           // mismo ω₀ que el gas (por segundo, no por cuadro)
+      g.rot += 0.7*W0*frameDt;                       // como la mitad del disco de gas (por segundo, no por cuadro)
       const R = Math.min(90, 16 + 7*Math.sqrt(g.m))*L/700;
       for (const sx of [0, -1, 1]) for (const sy of [0, -1, 1]){   // la caja se repite: también en los bordes
         const x = ox + (g.x + sx)*L, y = oy + (g.y + sy)*L;

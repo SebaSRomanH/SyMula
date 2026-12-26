@@ -139,8 +139,8 @@ Colección de simuladores interactivos de física de Sebas, publicada con GitHub
   pintados. En las etapas 3 a 5 el dedo es una masa, a = K·d/(|d|² + ε²) con K = 0,04 y ε = 1,5 celdas (`step(st, h, pull)`), y
   mientras está puesto el tiempo sigue. Pasada la meta de cada etapa (y sin dedo) la gravedad se detiene, porque si
   siguiera todo terminaría en una sola galaxia gigante, y `swirl()` hace girar el gas alrededor de cada grumo a velocidad
-  normal: rotación diferencial ω = 0,72·min(1, 0,012/r) rad/s hasta r = 0,07, centros = galaxias en la etapa 5 o picos de
-  más de 4 veces la media (`findPeaks`) en las 3 y 4, recalculados cada 600 ms. La espiral dibujada gira con el mismo ω
+  normal: rotación diferencial ω = 2·min(1, 0,025/r) rad/s hasta r = 0,07 (antes 0,72 y 0,012: se veía en cámara lenta), centros = galaxias en la etapa 5 o picos de
+  más de 4 veces la media (`findPeaks`) en las 3 y 4, recalculados cada 600 ms. La espiral dibujada gira con 0,7·ω₀
   por segundo (`frameDt`). Pedido de Sebas: antes el universo seguía 9 veces más lento y se veía en cámara lenta. `go()` solo vuelve a empezar al ir atrás o repetir. En la etapa 5 un toque corto sobre
   una galaxia (`galaxyAt`) hace zoom y abre `gravitacion.html?sistema=…&galaxia=n` con semilla propia de esa galaxia. Ficha en
   `docs/bigbang.pdf` (3 hojas).
