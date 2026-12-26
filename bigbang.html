@@ -451,9 +451,9 @@ const snd = (() => {
 function setSndUI(){ $("snd").setAttribute("aria-pressed", snd.on); $("sndLbl").textContent = snd.on ? "Sonido: sí" : "Sonido: no"; }
 $("snd").addEventListener("click", () => { snd.wake(); snd.toggle(); snd.stage(stage, false); setSndUI(); });
 let woke = false;
-addEventListener("pointerdown", e => {               // primer toque: enciende el audio; si fue en el espacio, repite la explosión
-  if (woke) return; woke = true; snd.wake();
-  if (stage === 0 && !e.target.closest("button, a")){ tStage = performance.now(); snd.stage(0); } else snd.stage(stage, false);
+addEventListener("pointerdown", e => {               // primer toque: solo enciende el audio, sin reiniciar la animación;
+  if (woke) return; woke = true; snd.wake();         // el estruendo suena si la explosión todavía está empezando
+  snd.stage(stage, stage === 0 && performance.now() - tStage < 1500);
 }, true);
 addEventListener("keydown", () => { if (!woke){ woke = true; snd.wake(); snd.stage(stage, false); } }, true);
 document.addEventListener("visibilitychange", () => snd.pause(document.hidden));
